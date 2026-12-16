@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Simhadri Meeting Timekeeper</title>
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#1f3864">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--navy:#1f3864;--navy2:#2a4a80;--gold:#c79a3b;--gold2:#ecc76f;
+--bg:light-dark(#fff,#0c1423);--ink:light-dark(#14213a,#e9eef8);--mut:light-dark(#51607a,#a5b3cc);--line:light-dark(#d5dbe6,#2b3a56);--soft:light-dark(#f1f4f9,#15203a);--card:light-dark(#fff,#111c32);--act:light-dark(#1f3864,#ecc76f);--acti:light-dark(#fff,#14213a);
+--ok:light-dark(#1c7a46,#6fd39b);--okb:light-dark(#dcf2e5,#143524);--bad:light-dark(#b3261e,#ff9c92);--badb:light-dark(#fde4e1,#43191a);--warn:light-dark(#7a5400,#f2cd78);--warnb:light-dark(#fbeecb,#3b2f12);--upb:light-dark(#e3eaf6,#1d2c4b);
+--sans:Calibri,Carlito,"Segoe UI",system-ui,sans-serif;--serif:Cambria,Caladea,Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--serif);line-height:1.15}h2{font-size:24px}h3{font-size:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-weight:600}
+button.pri{background:var(--act);border-color:var(--act);color:var(--acti)}button.lnk{border:0;background:none;padding:0 6px;color:var(--act);text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pad{padding-inline:max(4vw,16px)}.wrap{max-width:1240px;margin-inline:auto}.mut{color:var(--mut)}.scroll{overflow-x:auto}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding-block:12px}
+header h1{font-size:21px;margin-right:auto}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;color:#d3def2;text-decoration:none;padding:10px 12px;min-height:44px;border-bottom:3px solid transparent;font-weight:600}
+nav a[aria-current]{color:#fff;border-color:var(--gold2)}
+header button{background:transparent;border-color:#5f7bab;color:#fff;min-height:40px;padding:0 12px}
+#note{background:var(--warnb);color:var(--warn);padding-block:10px}
+</style>
+<header class="pad"><div class="wrap">
+  <h1>Simhadri Meeting Timekeeper</h1>
+  <nav id="nav" aria-label="Views"><a href="#today">Today</a><a href="#month">Month status</a><a href="#meetings">Meetings</a><a href="#mail" class="w">Mail list</a><a href="#alerts">Alerts</a></nav>
+  <button id="snd" data-act="sound" aria-pressed="true">Sound on</button>
+  <button id="adm" data-act="admin">Admin login</button>
+</div></header>
+<div id="note" class="pad" role="status" hidden><div class="wrap" id="noteT"></div></div>
+
+<main id="main">
+<section id="v-today">
+<style>
+#hero{background:var(--navy);color:#fff;padding-block:10px 0}
+#hero .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px 40px;align-items:center}
+#fState{font-size:18px;font-weight:700;color:var(--gold2)}
+#fTitle{font-size:clamp(26px,3.6vw,42px);margin-top:4px}
+#fCount{font:700 clamp(58px,11.5vw,136px)/1 var(--serif);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.02em;margin:10px 0 8px;white-space:nowrap}
+#hero.over{background:#8f1d17}#hero.run{background:#16294c}
+#fMeta{color:#d3def2;max-width:60ch}
+#fAct{margin-top:16px}
+#hero button{background:transparent;border-color:#7d97c4;color:#fff}#hero button.pri{background:var(--gold2);border-color:var(--gold2);color:#14213a}
+#dialBox{justify-self:center;width:100%;max-width:400px}
+#dial{display:block;width:100%;height:auto;overflow:visible}
+#dial text{font-family:var(--sans)}
+#dial .arc{cursor:pointer}
+#clock{text-align:center;font-size:17px;color:#d3def2;margin-bottom:10px}
+#fBar{height:8px;background:#ffffff26;margin-top:18px}#fBar i{display:block;height:100%;width:0;background:var(--gold2)}
+@media(max-width:760px){#hero .wrap{grid-template-columns:minmax(0,1fr)}#dialBox{max-width:330px}}
+</style>
+<div id="hero">
+  <div class="pad"><div class="wrap">
+    <div>
+      <p id="fState">Loading the schedule</p>
+      <h2 id="fTitle">&nbsp;</h2>
+      <p id="fCount" role="timer" aria-live="off">--:--</p>
+      <p id="fMeta">&nbsp;</p>
+      <div id="fAct" class="row"></div>
+    </div>
+    <div id="dialBox"><svg id="dial" viewBox="0 0 400 400" role="img" aria-label="Clock dial with today's meetings marked at their times"></svg><p id="clock" class="num"></p></div>
+  </div></div>
+  <div id="fBar"><i></i></div>
+</div>
+
+<style>
+#board{padding-block:26px 48px}
+#board .wrap{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:34px 44px;align-items:start}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.bar h2{margin-right:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-block:2px 10px}
+.chips button{flex:none;border-radius:22px;padding:0 14px}.chips button[aria-pressed=true]{background:var(--act);color:var(--acti);border-color:var(--act)}
+.occ{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.occ:last-child{border-bottom:1px solid var(--line)}
+.occ .t{font:700 22px/1.1 var(--serif);font-variant-numeric:tabular-nums}.occ .t small{display:block;font:14px var(--sans);color:var(--mut);margin-top:3px}
+.occ .nm{border:0;background:none;padding:0;min-height:30px;text-align:left;font-size:18px;font-weight:700;line-height:1.25}
+.occ .nm:hover{text-decoration:underline}
+.occ .sub{font-size:15px;color:var(--mut)}
+.occ .r{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.pill{display:inline-block;border-radius:6px;padding:2px 9px;font-size:14px;font-weight:700;background:var(--upb);white-space:nowrap}
+.s-soon,.s-due,.s-open,.s-mom{background:var(--warnb);color:var(--warn)}.s-run{background:var(--act);color:var(--acti)}.s-over,.s-nil{background:var(--badb);color:var(--bad)}.s-done{background:var(--okb);color:var(--ok)}.s-cancel,.s-moved{background:var(--soft);color:var(--mut)}
+.side section+section{margin-top:30px}.side ul{list-style:none;margin:10px 0 0;padding:0}
+.side li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.side li b{display:block;line-height:1.3}.side li span{font-size:15px;color:var(--mut)}
+.empty{background:var(--soft);border-radius:10px;padding:28px 22px}.empty p{margin:6px 0 14px;max-width:58ch}
+@media(max-width:860px){#board .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.chips{flex-wrap:nowrap;overflow-x:auto}}
+#next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:32px}
+@media(max-width:560px){.occ{grid-template-columns:66px minmax(0,1fr)}.occ .r{grid-column:2;justify-content:flex-start;margin-top:6px}.occ .t{font-size:19px}}
+</style>
+<div id="board" class="pad"><div class="wrap">
+  <div>
+    <div class="bar"><h2 id="dayT">Today</h2><div class="row"><button data-act="day" data-n="-1" aria-label="Previous day">‹</button><button data-act="day" data-n="0">Today</button><button data-act="day" data-n="1" aria-label="Next day">›</button></div></div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by level"></div>
+    <div id="list"></div>
+    <div class="side" style="margin-top:34px"><h2>Coming up in 30 days</h2><ul id="next"></ul></div>
+  </div>
+  <div class="side">
+    <section><h2>Needs attention</h2><ul id="att"></ul></section>
+  </div>
+</div></div>
+</section>
+
+<section id="v-month" hidden>
+<style>
+.page{padding-block:26px 56px}
+.kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-block:2px solid var(--ink);margin:6px 0 22px}
+.kpi div{padding:14px 12px 12px 0}.kpi div+div{border-left:1px solid var(--line);padding-left:14px}
+.kpi b{display:block;font:700 clamp(28px,4.4vw,46px)/1 var(--serif);font-variant-numeric:tabular-nums lining-nums}.kpi span{font-size:15px;color:var(--mut);line-height:1.25;display:block;margin-top:6px}
+#mx{border-collapse:separate;border-spacing:0;width:100%;min-width:1180px;table-layout:fixed;font-size:14px}
+#mx th,#mx td{padding:0;text-align:center;height:38px;border-bottom:1px solid var(--line)}
+#mx thead th{height:44px;font-weight:600;line-height:1.15;font-size:13px}
+#mx .n{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;width:200px;padding-right:10px;font-size:15px;line-height:1.2}
+#mx .lv td{text-align:left;font:700 15px var(--serif);padding-top:12px;height:40px;border-bottom:2px solid var(--ink)}
+#mx .off{background:var(--soft)}#mx .tdy{background:var(--gold);color:#14213a;border-radius:6px 6px 0 0}
+#mx .c{width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;font-size:15px;line-height:28px;display:inline-block}
+#mx .c.up,#mx .c.soon{background:var(--upb);color:var(--mut)}
+#mx .f{width:76px;font-weight:700;font-variant-numeric:tabular-nums;padding-left:8px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:14px;color:var(--mut)}.key i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:5px;font-weight:700;margin-right:6px}
+@media(max-width:700px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi div{padding:12px 10px 12px 0}.kpi div:nth-child(odd){border-left:0;padding-left:0}#mx{min-width:1110px}#mx .n{width:130px;font-size:14px}}
+</style>
+<div class="pad page"><div class="wrap">
+  <div class="bar"><h2 id="moT"></h2><div class="row"><button data-act="mon" data-n="-1" aria-label="Previous month">‹</button><button data-act="mon" data-n="0">This month</button><button data-act="mon" data-n="1" aria-label="Next month">›</button><button data-act="csv">Export to Excel (CSV)</button></div></div>
+  <div class="chips" id="chips3" role="group" aria-label="Filter by level"></div>
+  <div class="kpi" id="kpi"></div>
+  <div class="scroll"><table id="mx"></table></div>
+  <div class="key" id="key"></div>
+</div></div>
+</section>
+
+<section id="v-meetings" hidden>
+<style>
+#q{flex:1 1 200px;max-width:320px}
+.in,input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%;font-size:16px}
+.lvh{margin-top:26px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.mt{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.25fr) minmax(0,1.1fr) auto;gap:4px 22px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.mt b{font-size:17px}.mt span{display:block;font-size:15px;color:var(--mut)}.mt .tbc{color:var(--warn);font-weight:700}
+@media(max-width:760px){.mt{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="pad page"><div class="wrap">
+  <div class="bar"><h2>Meetings and reviews</h2><input id="q" type="search" placeholder="Search name, chair, venue" aria-label="Search meetings"><button class="pri w" data-act="new">Add meeting</button></div>
+  <div class="chips" id="chips2" role="group" aria-label="Filter by level"></div>
+  <div id="reg"></div>
+</div></div>
+</section>
+
+<section id="v-mail" hidden>
+<style>
+#mKeyF{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#mKeyF input{flex:1 1 320px}
+.pr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:2px 18px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.pr b,.pk b{overflow-wrap:anywhere}.pr span{font-size:15px;color:var(--mut);overflow-wrap:anywhere}
+.mm{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr) auto;gap:4px 22px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.mm b{font-size:17px}.mm span{display:block;font-size:15px;color:var(--mut);overflow-wrap:anywhere}.mm .no{color:var(--warn);font-weight:700}
+.pk{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.pk span{display:block;font-size:14px;color:var(--mut)}
+#mOn{display:flex;flex-direction:column;gap:38px}#panel .ck input{margin:0}
+#pkL{max-height:320px;overflow-y:auto;border-top:1px solid var(--line);margin-top:8px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-weight:600;text-decoration:none}
+@media(max-width:760px){.pr,.mm{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="pad page"><div class="wrap">
+  <div id="mOut" hidden><h2>Mail list</h2><p style="margin:10px 0 14px">Only a signed-in admin can open the mail list.</p><button class="pri" data-act="admin">Admin login</button></div>
+  <div id="mKey" hidden><h2>Connect the mail list</h2>
+    <p style="margin-top:10px;max-width:68ch">Mail IDs are saved in GitHub in locked form, because the repository is public. The key that opens them is in your private Google Sheet, <b>Timekeeper mail list</b>, on the <b>Settings</b> tab, in the row <b>Connection key</b>. Copy it and paste it here once on each device.</p>
+    <form id="mKeyF"><input id="mKeyI" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Connection key" placeholder="Connection key, starts with SMT"><button class="pri">Connect</button></form><p class="err" id="mKeyE"></p></div>
+  <div id="mOn" hidden>
+    <div id="mW"><div class="bar"><h2>Who gets the mails</h2></div><p class="mut" id="mSum" style="max-width:80ch"></p>
+    <div id="mMeet" style="margin-top:8px"></div></div>
+    <div id="mD"><div class="bar"><h2>Directory</h2><input id="dq" type="search" placeholder="Search name, designation, mail ID" aria-label="Search directory" style="flex:1 1 200px;max-width:320px"><button data-act="mlBulk">Paste from Excel</button><button class="pri" data-act="mlPerson">Add person</button></div>
+    <div id="mNeed"></div><div id="mDir"></div></div>
+    <p class="mut">Connected on this device. <button class="lnk" data-act="mlOff">Disconnect</button></p>
+  </div>
+</div></div>
+</section>
+
+<section id="v-alerts" hidden>
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:36px 48px;align-items:start}
+.al{list-style:none;margin:10px 0 0;padding:0}.al li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line)}.al time{font-weight:700;font-variant-numeric:tabular-nums}
+.set{background:var(--soft);border-radius:12px;padding:20px}.set+.set{margin-top:18px}.set h3{margin-bottom:8px}.set p{font-size:15px;color:var(--mut);margin-bottom:12px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="pad page"><div class="wrap two">
+  <div><h2>Alerts due in the next 24 hours</h2><ul class="al" id="alN"></ul>
+  <h2 style="margin-top:34px">Alerts given on this device</h2><ul class="al" id="alL"></ul></div>
+  <div>
+    <div class="set"><h3>On this device</h3>
+      <p>Pop-ups, chime, voice and notifications work while this page or the installed app is open. A locked phone can hold them back, so also save the calendar file below.</p>
+      <label class="ck"><input type="checkbox" id="oS">Chime with each alert</label>
+      <label class="ck" id="oVl"><input type="checkbox" id="oV">Speak the alert aloud</label>
+      <div class="row" style="margin-top:8px"><button data-act="test">Test an alert</button><button id="inst" data-act="install" hidden>Install app</button><button id="ntf" data-act="notify" hidden>Turn on notifications</button></div></div>
+    <div class="set" id="icsS"><h3>Alerts when this page is closed</h3>
+      <p>Save the next 90 days as a calendar file and open it in Outlook or your phone calendar. Each meeting carries its own reminders. Save a fresh file after the schedule changes.</p>
+      <button class="pri" data-act="ics">Save calendar file (.ics)</button></div>
+    <div class="set w"><h3>Non-working days</h3>
+      <p>Meetings skip or shift on these days, as each meeting's own rule says.</p>
+      <label class="ck"><input type="checkbox" id="oSun">Sunday</label>
+      <label class="ck"><input type="checkbox" id="oSat">Saturday</label>
+      <label for="oHol">Holidays, one per line: date, then name</label>
+      <textarea id="oHol" rows="5" placeholder="26.01.2027 Republic Day" style="margin:6px 0 10px"></textarea>
+      <button class="pri" data-act="saveCfg">Save non-working days</button></div>
+  </div>
+</div></div>
+</section>
+</main>
+
+<style>
+#veil{position:fixed;inset:0;background:#0a1222b0;z-index:20;overflow-y:auto;padding:24px 14px}
+#panel{background:var(--bg);max-width:660px;margin:0 auto;border-radius:14px;padding:22px clamp(16px,4vw,28px) 26px}
+#panel .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+#panel dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:12px 0}#panel dt{color:var(--mut)}#panel dd{margin:0;overflow-wrap:anywhere}
+#panel hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.fm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.fm .w2{grid-column:1/-1}.fm label>span,.fm legend{display:block;font-weight:600;margin-bottom:4px;font-size:15px}.fm fieldset{border:0;padding:0;margin:0}
+.fm .hint{font-size:14px;color:var(--mut);font-weight:400}.err{color:var(--bad);font-weight:600}
+.days{display:flex;flex-wrap:wrap;gap:2px 16px}
+@media(max-width:520px){.fm{grid-template-columns:minmax(0,1fr)}}
+#timer{position:fixed;inset:0;z-index:22;background:var(--navy);color:#fff;overflow-y:auto;display:flex;flex-direction:column}
+#timer.warn{background:#8a6414}#timer.over{background:#8f1d17}
+#timer .tp{display:flex;gap:12px;justify-content:space-between;align-items:center;padding-block:14px}
+#timer button{background:#ffffff14;border-color:#ffffff70;color:#fff}#timer button.pri{background:#fff;color:#14213a;border-color:#fff}
+#tBody{flex:1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px 48px;align-items:center;padding-block:10px 30px}
+#tBody.solo{grid-template-columns:minmax(0,1fr);text-align:center}#tBody.solo .row{justify-content:center}
+#tC{font:700 clamp(84px,19vw,270px)/.95 var(--serif);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.03em;white-space:nowrap}#tBody:not(.solo) #tC{font-size:clamp(84px,14vw,210px)}
+#tS{font-size:clamp(18px,2vw,26px)}#tI{font-size:clamp(20px,2.6vw,34px);font-family:var(--serif);margin:12px 0}
+#tBar{height:14px;background:#ffffff2e;margin:18px 0}#tBar i{display:block;height:100%;background:#fff}
+#tA{list-style:none;margin:0;padding:0}#tA li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:9px 12px;border-top:1px solid #ffffff3a;font-size:17px;opacity:.85}#tA li.on{background:#fff;color:#14213a;opacity:1;font-weight:700;border-radius:6px}#tA li.dn{opacity:.6}
+@media(max-width:860px){#tBody{grid-template-columns:minmax(0,1fr)}#tBody:not(.solo) #tC,#tC{font-size:clamp(76px,24vw,180px)}}
+#pops{position:fixed;z-index:40;bottom:max(12px,env(safe-area-inset-bottom));right:12px;width:min(400px,calc(100vw - 24px));display:grid;gap:10px}
+.pop{background:var(--gold2);color:#14213a;border-radius:12px;padding:14px 16px;box-shadow:0 10px 34px #0006;animation:in .25s ease-out}.pop.bad{background:#b3261e;color:#fff}
+.pop b{display:block;font:700 19px/1.2 var(--serif);margin-bottom:2px}.pop .row{margin-top:10px}.pop button{background:transparent;border-color:currentColor;color:inherit;min-height:44px}.pop button.pri{background:#14213a;border-color:#14213a;color:#fff}
+body:has(#toast:not([hidden])) #pops{bottom:84px}
+@keyframes in{from{transform:translateY(14px);opacity:0}}
+#toast{position:fixed;z-index:45;left:50%;bottom:18px;transform:translateX(-50%);background:#14213a;color:#fff;border:1px solid #5f7bab;border-radius:10px;padding:8px 8px 8px 18px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px)}#toast button{background:none;border:0;color:var(--gold2)}
+</style>
+<script type="application/json" id="seed">{"config":{"off":[0],"hol":[{"d":"2026-12-25","n":"Christmas"},{"d":"2027-01-26","n":"Republic Day"}]},"meetings":{"admahp":{"agenda":[],"al":[15,5],"chair":"GM (O&M)","code":"ADM-AHP","dates":[],"days":[],"dom":1,"dur":30,"fac":"HOD (MTP)","freq":"d","from":"2026-12-16","hol":"skip","link":"","lv":"gm","mom":false,"n":1,"nth":1,"prep":null,"tbc":true,"time":"11:30","title":"ADM-AHP meeting","to":"","venue":"","wd":1},"capco":{"agenda":[],"al":[1440,60,15],"chair":"","code":"Capco","dates":[],"days":[2],"dom":1,"dur":60,"fac":"","freq":"w","from":"2026-12-16","hol":"next","link":"","lv":"con","mom":true,"n":1,"nth":1,"prep":null,"tbc":true,"time":"11:00","title":"Capco WPRM (EC and ClO₂ packages)","to":"","venue":"","wd":1},"dpm":{"agenda":[],"al":[15,5],"chair":"GM (O&M)","code":"DPM","dates":[],"days":[],"dom":1,"dur":45,"fac":"HOD (MTP)","freq":"d","from":"2026-12-16","hol":"skip","link":"","lv":"gm","mom":false,"n":1,"nth":1,"prep":null,"tbc":true,"time":"10:00","title":"O&M DPM","to":"","venue":"","wd":1},"envau":{"agenda":[],"al":[1440,60,15],"chair":"HOP","code":"Env-AU","dates":[],"days":[],"dom":1,"dur":60,"fac":"HOD (EMG)","freq":"mw","from":"2026-12-16","hol":"next","link":"","lv":"hop","mom":true,"n":1,"nth":2,"prep":{"n":2,"u":"wd"},"tbc":true,"time":"15:00","title":"Environment and AU review","to":"","venue":"","wd":4},"hoprev":{"agenda":[{"t":"Safety"},{"t":"Housekeeping and aesthetics"},{"t":"Reliability"},{"t":"Efficiency-related liabilities"},{"t":"FRM points and contract closure"},{"t":"Next overhauling readiness"},{"t":"QPR points"},{"t":"SLC / PLC / SEAN / union / open forum points"},{"t":"SMC, D(O) and RED review points"},{"t":"Inventory and stores preservation"}],"al":[1440,60,15],"chair":"HOP","code":"HOP","dates":[],"days":[5],"dom":1,"dur":90,"fac":"HOD (P&S)","freq":"w","from":"2026-12-16","hol":"next","link":"","lv":"hop","mom":true,"n":1,"nth":1,"prep":{"n":24,"u":"h"},"tbc":true,"time":"15:30","title":"HOP weekly review","to":"","venue":"","wd":1},"hrcsr":{"agenda":[],"al":[1440,60,15],"chair":"HOP","code":"HR-CSR","dates":[],"days":[],"dom":1,"dur":60,"fac":"HOHR","freq":"mw","from":"2026-12-16","hol":"next","link":"","lv":"hop","mom":true,"n":1,"nth":4,"prep":{"n":2,"u":"wd"},"tbc":true,"time":"15:00","title":"HR and CSR review","to":"","venue":"","wd":4},"morning":{"agenda":[],"al":[15,5],"chair":"HOP","code":"Morning","dates":[],"days":[],"dom":1,"dur":30,"fac":"SCE","freq":"d","from":"2026-12-16","hol":"skip","link":"","lv":"hop","mom":false,"n":1,"nth":1,"prep":null,"tbc":true,"time":"09:00","title":"Morning O&M status","to":"","venue":"","wd":1},"oh":{"agenda":[],"al":[15,5],"chair":"GM (O&M)","code":"U-2 OH","dates":[],"days":[],"dom":1,"dur":45,"fac":"HOD (MTP)","freq":"d","from":"2026-12-16","hol":"skip","link":"","lv":"gm","mom":false,"n":1,"nth":1,"prep":null,"tbc":true,"time":"17:00","title":"Unit-2 overhauling meeting","to":"2027-01-31","venue":"","wd":1},"ort":{"agenda":[],"al":[1440,60,15],"chair":"GM (O&M)","code":"ORT","dates":[],"days":[],"dom":1,"dur":120,"fac":"HOD (EEMG)","freq":"mw","from":"2026-12-16","hol":"next","link":"","lv":"gm","mom":true,"n":1,"nth":2,"prep":{"n":2,"u":"wd"},"tbc":true,"time":"15:00","title":"ORT meeting","to":"","venue":"","wd":2},"red":{"agenda":[],"al":[1440,60,15],"chair":"HOP","code":"RED","dates":[],"days":[],"dom":1,"dur":120,"fac":"HOD (P&S)","freq":"x","from":"2026-12-16","hol":"next","link":"","lv":"reg","mom":true,"n":1,"nth":1,"prep":{"n":2,"u":"wd"},"tbc":true,"time":"10:00","title":"RED review","to":"","venue":"","wd":1},"safety":{"agenda":[],"al":[1440,60,15],"chair":"HOP","code":"Safety","dates":[],"days":[],"dom":1,"dur":60,"fac":"HOD (Safety)","freq":"mw","from":"2026-12-16","hol":"next","link":"","lv":"hop","mom":true,"n":1,"nth":1,"prep":{"n":2,"u":"wd"},"tbc":true,"time":"15:00","title":"Safety review","to":"","venue":"","wd":2},"smc":{"agenda":[],"al":[1440,60,15],"chair":"HOP","code":"SMC","dates":[],"days":[],"dom":28,"dur":120,"fac":"HOD (P&S)","freq":"md","from":"2026-12-16","hol":"next","link":"","lv":"hop","mom":true,"n":1,"nth":1,"prep":{"n":2,"u":"wd"},"tbc":true,"time":"15:00","title":"SMC meeting","to":"","venue":"","wd":1}},"occ":{}}</script>
+<div id="veil" hidden><div id="panel" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="timer" role="dialog" aria-modal="true" aria-label="Meeting timer" hidden></div>
+<div id="pops" role="alert"></div>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">Undo</button></div>
+
+<script>
+{
+/* ---------- dates: everything is Indian Standard Time, whatever the device says ---------- */
+const $=s=>document.querySelector(s),IST=198e5,DAY=864e5,MIN=6e4;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dn=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)/DAY};
+const ds=n=>{const d=new Date(n*DAY);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())};
+const today=()=>Math.floor((Date.now()+IST)/DAY);
+const ts=(s,t)=>{const[h,m]=t.split(':').map(Number);return dn(s)*DAY+(h*60+m)*MIN-IST};
+const hm=ms=>{const d=new Date(ms+IST);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
+const dayOf=ms=>ds(Math.floor((ms+IST)/DAY));
+const wd=n=>(((n+4)%7)+7)%7;
+const dmy=s=>s.split('-').reverse().join('.');
+const dshort=s=>WD[wd(dn(s))]+' '+dmy(s);
+const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&ds(dn(s))===s,isTime=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s||'');
+const span=ms=>{const m=Math.max(0,Math.round(ms/MIN));if(m<1)return'under a minute';if(m<60)return m+' min';const h=Math.floor(m/60);if(h<48)return h+' h'+(m%60?' '+m%60+' min':'');const d=Math.floor(h/24);return d+' days'};
+const cd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600);if(h>=48)return Math.floor(h/24)+' d '+h%24+' h';return(h?h+':'+p2(Math.floor(s/60)%60):Math.floor(s/60)%60)+':'+p2(s%60)};
+
+/* ---------- state ---------- */
+const LV=[['reg','Corporate and region'],['hop','HOP'],['gm','GM (O&M)'],['gmo','GM (Opn)'],['gmm','GM (Maint)'],['hod','HOD'],['con','Contractor and project']],LN=Object.fromEntries(LV);
+const ST={up:'Scheduled',soon:'Starting soon',due:'Not started yet',run:'In progress',over:'Over time',open:'Status not marked',done:'Held',cancel:'Cancelled',nil:'Not held',moved:'Postponed'};
+const LATE=5;
+const M=new Map(),O=new Map(),B=new Map(),A=new Map();let C={off:[0],hol:[]};
+let mode='wait',canW=true,view='today',dayN=today(),lev='all',moOff=0,api=null,desk=null,dl=null,loaded=false;
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('smt-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('smt-'+k,JSON.stringify(v))}catch{}}};
+let opt=LS.get('opt',{s:true,v:false}),fired=LS.get('fired',{}),log=LS.get('log',[]),snoozed=[];
+lev=LS.get('lev','all');
+
+/* ---------- recurrence ---------- */
+const isOff=n=>(C.off||[]).includes(wd(n))||(C.hol||[]).some(h=>h.d===ds(n));
+function match(m,d){const f=dn(m.from);if(d<f||(m.to&&d>dn(m.to)))return false;const n=m.n||1,x=new Date(d*DAY),dt=x.getUTCDate(),mi=x.getUTCFullYear()*12+x.getUTCMonth();
+ if(m.freq==='d')return(d-f)%n===0;
+ const wk=k=>Math.floor((k+3)/7);
+ if(m.freq==='w')return(m.days||[]).includes(wd(d))&&(wk(d)-wk(f))%n===0;
+ const F=new Date(f*DAY),last=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();
+ if((mi-F.getUTCFullYear()*12-F.getUTCMonth())%n)return false;
+ if(m.freq==='md')return dt===Math.min(m.dom||1,last);
+ if(m.freq==='mw')return wd(d)===m.wd&&(m.nth===-1?dt+7>last:Math.ceil(dt/7)===m.nth);
+ return false}
+function dates(m,a,b){if(m.freq==='x')return(m.dates||[]).map(dn).filter(d=>d>=a&&d<=b);
+ const out=new Set(),sh=m.hol==='next'||m.hol==='prev'?12:0;
+ for(let d=a-sh;d<=b+sh;d++){if(!match(m,d))continue;let e=d;
+  if(isOff(d)&&m.hol!=='hold'){if(!sh)continue;let g=0;while(isOff(e)&&g++<12)e+=m.hol==='next'?1:-1}
+  if(e>=a&&e<=b)out.add(e)}
+ return[...out].sort((x,y)=>x-y)}
+function mk(m,base,doc){const id=m.id+'_'+base,d=doc?.nd||base,t=doc?.nt||doc?.pt||m.time,dur=doc?.pd||m.dur,start=ts(d,t);
+ const end=doc?.as?doc.as+(dur+(doc.ext||0))*MIN:start+dur*MIN;return{id,m,base,d,t,dur,start,end,doc:doc||null}}
+function occs(a,b){const out=new Map(),A=ds(a),B=ds(b);
+ for(const m of M.values()){if(m.gone)continue;for(const n of dates(m,a,b)){const s=ds(n),o=mk(m,s,O.get(m.id+'_'+s));if(o.d===s)out.set(o.id,o)}}
+ for(const[id,x]of O){const m=M.get(x.m);if(!m||out.has(id))continue;const d=x.nd||x.d;if(d<A||d>B)continue;if(x.st||x.nd)out.set(id,mk(m,x.d,x))}
+ return[...out.values()].sort((x,y)=>x.start-y.start||x.m.title.localeCompare(y.m.title))}
+function stat(o,now=Date.now()){const s=o.doc?.st;if(s==='run')return now>o.end?'over':'run';if(s)return s;
+ if(now<o.start-30*MIN)return'up';if(now<o.start)return'soon';return now<=o.end?'due':'open'}
+const delay=o=>o.doc?.as?Math.round((o.doc.as-o.start)/MIN):null;
+function live(o,s,now=Date.now()){const x=o.doc||{};
+ if(s==='up'||s==='soon')return'Starts in '+span(o.start-now);if(s==='due')return span(now-o.start)+' past start time';
+ if(s==='run')return span(o.end-now)+' left';if(s==='over')return span(now-o.end)+' over';
+ if(s==='done'){if(!x.as)return'Held, timings not recorded';const l=delay(o);return hm(x.as)+(x.ae?' to '+hm(x.ae):'')+(l>LATE?', started '+l+' min late':', on time')}
+ if(s==='open')return'Ended '+span(now-o.end)+' ago by schedule';return x.why||''}
+function prepAt(o){const p=o.m.prep;if(!p?.n)return null;if(p.u==='h')return o.start-p.n*60*MIN;let d=dn(o.d),k=p.n;while(k>0){d--;if(!isOff(d))k--}return ts(ds(d),o.t)}
+const who=m=>[m.chair&&'Chair: '+m.chair,m.fac&&'Facilitator: '+m.fac].filter(Boolean).join(', ');
+const ord=n=>n+(n%100>10&&n%100<14?'th':{1:'st',2:'nd',3:'rd'}[n%10]||'th');
+function rule(m){const n=m.n||1;if(m.freq==='x')return(m.dates||[]).length?'On fixed dates':'No date fixed yet';
+ if(m.freq==='d')return n>1?'Every '+n+' days':'Daily';
+ if(m.freq==='w')return(n>1?'Every '+n+' weeks on ':'Every ')+[1,2,3,4,5,6,0].filter(d=>(m.days||[]).includes(d)).map(d=>WD[d]).join(', ');
+ const e=n===1?'every month':n===3?'every quarter':n===12?'every year':'every '+n+' months';
+ return m.freq==='md'?ord(m.dom)+' of '+e:(m.nth===-1?'Last':ord(m.nth))+' '+WD[m.wd]+' of '+e}
+
+/* ---------- saving ---------- */
+const Q={};
+function put(path,data,silent){const[c,id]=path.split('/'),map={meetings:M,occ:O,mail:B,ask:A}[c];
+ if(map){data===null?map.delete(id):map.set(id,c==='meetings'?{...data,id}:data)}else C={...C,...data};
+ render();
+ Q[path]=(Q[path]||Promise.resolve()).then(()=>data===null?api.del(path):api.set(path,data)).catch(e=>{
+  if(e?.code==='never'){}
+  else note('That change could not be saved. Check your connection and try again.');render()})}
+function setOcc(o,patch,msg){const prev=O.get(o.id)||null;const next={m:o.m.id,d:o.base,...prev,...patch};for(const k in next)if(next[k]===undefined)delete next[k];
+ put('occ/'+o.id,next);if(msg)toast(msg,()=>put('occ/'+o.id,prev))}
+let toT;function toast(t,undo){$('#toastT').textContent=t;$('#toastU').hidden=!undo;$('#toastU').onclick=()=>{$('#toast').hidden=true;undo?.()};$('#toast').hidden=false;clearTimeout(toT);toT=setTimeout(()=>$('#toast').hidden=true,7000)}
+function note(t){$('#note').hidden=!t;$('#noteT').textContent=t||''}
+const find=id=>{const x=O.get(id),i=id.lastIndexOf('_'),m=M.get(id.slice(0,i));return m?mk(m,id.slice(i+1),x):null};
+
+/* ---------- actions on one meeting ---------- */
+const frz=o=>({pt:o.doc?.nt?o.doc.pt:o.t,pd:o.dur});
+function start(o){const a=o.m.agenda?.length?{ai:0,aa:Date.now(),al:[]}:{};setOcc(o,{...frz(o),st:'run',as:Date.now(),ae:undefined,...a},o.m.title+' started');clearPops(o.id);openTimer(o.id)}
+function finish(o){const x=o.doc||{};let al=x.al||[];if(x.aa){al=[...al];al[x.ai]=Math.round((Date.now()-x.aa)/MIN)}setOcc(o,{st:'done',ae:Date.now(),...(x.aa?{al}:{}),mom:o.m.mom?'pending':'na'},o.m.title+' ended');clearPops(o.id);closeTimer()}
+const held=o=>setOcc(o,{...frz(o),st:'done',mom:o.m.mom?'pending':'na'},o.m.title+' marked as held');
+function btns(o,s,full){if(!canW)return'';const b=(a,t,p)=>`<button class="${p?'pri':''}" data-act="${a}" data-id="${esc(o.id)}">${t}</button>`;
+ if(s==='run'||s==='over')return b('timer','Timer',1)+b('end','End');
+ if(s==='up'||s==='soon'||s==='due')return(o.start-Date.now()<12*36e5?b('start',full?'Start meeting':'Start',s!=='up'||full):'')+(s==='due'||full?b('open','Postpone or cancel'):'');
+ if(s==='open')return b('held','Held',1)+b('open','Not held');
+ if(s==='done'&&o.doc?.mom==='pending')return b('mom','MoM issued');return''}
+
+/* ---------- Today ---------- */
+function focus(now){const t=today(),L=occs(t-1,t+45),S=L.map(o=>[o,stat(o,now)]);
+ return S.filter(x=>x[1]==='run'||x[1]==='over').sort((a,b)=>b[0].doc.as-a[0].doc.as)[0]||S.filter(x=>x[1]==='due').sort((a,b)=>b[0].start-a[0].start)[0]||S.find(x=>x[1]==='up'||x[1]==='soon')||null}
+let F=null;
+function hero(){const now=Date.now();F=focus(now);const h=$('#hero');h.className=F?F[1]:'';
+ if(!F){$('#fState').textContent=loaded?'Nothing scheduled in the next 45 days':'Loading the schedule';$('#fTitle').innerHTML='&nbsp;';$('#fCount').textContent=loaded?'':'--:--';$('#fMeta').textContent=loaded&&canW?'Add a meeting to start the countdown.':'';$('#fAct').innerHTML=loaded&&canW?'<button class="pri" data-act="new">Add meeting</button>':''}
+ else{const[o,s]=F,m=o.m;$('#fState').textContent={run:'In progress',over:'Time over',due:'Should have started',soon:'Starting soon',up:'Next meeting'}[s];$('#fTitle').textContent=m.title;
+  $('#fMeta').textContent=[(dn(o.d)===today()?'Today':dshort(o.d))+', '+hm(o.start)+' to '+hm(o.start+o.dur*MIN),LN[m.lv]+' level',who(m),m.venue].filter(Boolean).join('. ')+'.';
+  $('#fAct').innerHTML=btns(o,s,1)+`<button data-act="open" data-id="${esc(o.id)}">Details</button>`}
+ dial();tickHero(now)}
+function tickHero(now){if(F){const[o,s]=F;$('#fCount').textContent=s==='over'?'+'+cd(now-o.end):s==='run'?cd(o.end-now):s==='due'?'+'+cd(now-o.start):cd(o.start-now);
+  const p=s==='run'?(now-o.doc.as)/(o.end-o.doc.as):s==='over'?1:s==='due'?(now-o.start)/(o.end-o.start):1-Math.min(1,(o.start-now)/(4*36e5));$('#fBar i').style.width=Math.max(0,Math.min(100,p*100))+'%'}
+ else $('#fBar i').style.width=0;
+ const d=new Date(now+IST),sec=d.getUTCSeconds(),mi=d.getUTCMinutes()+sec/60,hr=d.getUTCHours()%12+mi/60,set=(q,a)=>{const e=$(q);e&&e.setAttribute('transform',`rotate(${a} 200 200)`)};
+ set('#hH',hr*30);set('#hM',mi*6);set('#hS',sec*6);
+ $('#clock').textContent=`${WD[d.getUTCDay()]} ${d.getUTCDate()} ${MO[d.getUTCMonth()]}, ${hm(now)}:${p2(sec)} IST`}
+const DC={up:'#9fb7e0',soon:'#ecc76f',due:'#ecc76f',open:'#ecc76f',run:'#ffffff',over:'#ff8a7d',done:'#69cf97',cancel:'#5f77a3',nil:'#ff8a7d'};
+function dial(){const L=occs(today(),today()),pt=(a,r)=>[200+r*Math.sin(a),200-r*Math.cos(a)],ang=ms=>{const d=new Date(ms+IST);return((d.getUTCHours()%12)+d.getUTCMinutes()/60)*Math.PI/6};
+ let s='<circle cx="200" cy="200" r="152" fill="#ffffff12"/>';
+ for(let i=0;i<60;i++){const a=i*Math.PI/30,[x,y]=pt(a,150),[u,v]=pt(a,i%5?145:138);s+=`<path d="M${x} ${y}L${u} ${v}" stroke="#fff" stroke-opacity="${i%5?.35:.9}" stroke-width="${i%5?1:2.5}"/>`}
+ for(let i=1;i<=12;i++){const[x,y]=pt(i*Math.PI/6,76);s+=`<text x="${x}" y="${y+6}" text-anchor="middle" font-size="17" fill="#d3def2">${i}</text>`}
+ const rings=[];let lab=[];
+ for(const o of L){const a=ang(o.start),w=Math.min(o.dur,700)/720*2*Math.PI,r0=(a+2*Math.PI)%(2*Math.PI);let k=0;
+  const hit=(q)=>q.some(([x,y])=>[0,2*Math.PI,-2*Math.PI].some(f=>r0+f<y+.02&&r0+w+f>x-.02));while(rings[k]&&hit(rings[k]))k++;(rings[k]=rings[k]||[]).push([r0,r0+w]);
+  const r=124-Math.min(k,2)*16,[x,y]=pt(a,r),[u,v]=pt(a+w,r),st=stat(o);
+  s+=`<path class="arc" data-act="open" data-id="${esc(o.id)}" d="M${x} ${y}A${r} ${r} 0 ${w>Math.PI?1:0} 1 ${u} ${v}" fill="none" stroke="${DC[st]}" stroke-width="13" ${st==='cancel'?'stroke-dasharray="4 4"':''}><title>${esc(o.m.title)}, ${hm(o.start)}, ${ST[st]}</title></path>`;
+  lab.push([a+w/2,o.m.code||o.m.title.slice(0,8),st])}
+ for(const[a,t,st]of lab){const[x,y]=pt(a,166),c=Math.sin(a);s+=`<text x="${x}" y="${y+5}" text-anchor="${c>.35?'start':c<-.35?'end':'middle'}" font-size="15" font-weight="700" fill="${DC[st]}">${esc(t)}</text>`}
+ s+='<path id="hH" d="M200 208V142" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path id="hM" d="M200 212V98" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path id="hS" d="M200 218V84" stroke="#ecc76f" stroke-width="2"/><circle cx="200" cy="200" r="6" fill="#ecc76f"/>';
+ $('#dial').innerHTML=s}
+function chips(el,cnt){el.innerHTML=[['all','All levels'],...LV].map(([k,n])=>`<button data-act="lev" data-k="${k}" aria-pressed="${lev===k}">${esc(n)}${cnt?` ${cnt(k)}`:''}</button>`).join('')}
+function rToday(){hero();const now=Date.now(),t=today(),all=occs(dayN,dayN),L=all.filter(o=>lev==='all'||o.m.lv===lev),D=ds(dayN);
+ $('#dayT').textContent=(dayN===t?'Today, ':dayN===t+1?'Tomorrow, ':dayN===t-1?'Yesterday, ':'')+WD[wd(dayN)]+' '+Number(D.slice(8))+' '+MO[D.slice(5,7)-1];
+ chips($('#chips'),k=>all.filter(o=>k==='all'||o.m.lv===k).length);
+ const hol=(C.hol||[]).find(h=>h.d===D);
+ $('#list').innerHTML=!loaded?'<p class="mut">Loading meetings</p>':![...M.values()].some(m=>!m.gone)?`<div class="empty"><h3>No meetings in the schedule yet</h3><p>Add each meeting or review once with its level, timing and alerts. The countdown, alerts and month status fill in from there.</p>${canW?'<button class="pri" data-act="new">Add the first meeting</button>':''}</div>`
+ :L.length?L.map(o=>{const s=stat(o,now),x=o.doc||{};return`<div class="occ"><div class="t">${hm(o.start)}<small>to ${hm(o.start+o.dur*MIN)}</small></div><div><button class="nm" data-act="open" data-id="${esc(o.id)}">${esc(o.m.title)}</button><div class="sub">${esc([LN[o.m.lv]+' level',who(o.m),o.m.venue].filter(Boolean).join(' · '))}</div><div class="row" style="margin-top:6px"><span class="pill s-${s}">${ST[s]}</span><span class="sub" data-live="${esc(o.id)}">${esc(live(o,s,now))}</span>${x.mom==='pending'?'<span class="pill s-mom">MoM pending</span>':''}${x.nd?`<span class="sub">Postponed from ${dmy(x.d)}</span>`:''}${o.m.tbc&&s!=='done'?'<span class="sub">Proposed time</span>':''}</div></div><div class="r">${btns(o,s)}</div></div>`}).join('')
+ :`<div class="empty"><h3>No meetings ${lev==='all'?'':'at this level '}on this day</h3><p>${hol?esc(hol.n||'Holiday')+'. ':isOff(dayN)?'This is a non-working day. ':''}Use the arrows to look at another day.</p></div>`;
+ /* attention */
+ const A=[];for(const o of occs(t-14,t)){const s=stat(o,now);if(s==='open'&&dn(o.d)<t)A.push([o.start,o.m.title,dshort(o.d)+', status not marked','open',o.id,'Mark']);if(s==='over'&&now-o.end>30*MIN)A.push([o.start,o.m.title,'Timer still running, '+span(now-o.end)+' over','open',o.id,'Open']);if(o.doc?.mom==='pending')A.push([o.start,o.m.title,dshort(o.d)+', MoM not issued','mom',o.id,'Issued'])}
+ for(const o of occs(t,t+10)){const p=prepAt(o),s=stat(o,now);if(p&&(s==='up'||s==='soon')&&p-now<DAY)A.push([p,o.m.title,p>now?'Review sheets due '+(dayOf(p)===ds(t)?'today':dshort(dayOf(p)))+' at '+hm(p):'Review sheets were due '+dshort(dayOf(p))+' at '+hm(p),'open',o.id,'Open'])}
+ A.sort((a,b)=>b[0]-a[0]);
+ const tb=[...M.values()].filter(m=>!m.gone&&m.tbc),nd=[...M.values()].filter(m=>!m.gone&&m.freq==='x'&&!(m.dates||[]).some(d=>dn(d)>=t));
+ const li=(b,s,btn)=>`<li><div><b>${esc(b)}</b><span>${esc(s)}</span></div>${btn}</li>`;
+ $('#att').innerHTML=(A.slice(0,8).map(a=>li(a[1],a[2],canW||a[3]==='open'?`<button data-act="${a[3]}" data-id="${esc(a[4])}">${a[5]}</button>`:'')).join('')+(A.length>8?li(A.length-8+' more','See Month status',''):'')+nd.map(m=>li(m.title,'No date fixed yet',canW?`<button data-act="edit" data-id="${esc(m.id)}">Set date</button>`:'')).join('')+(tb.length?li(tb.length+' meeting timings are proposed','Confirm or change them under Meetings','<button data-act="go" data-k="meetings">Review</button>'):''))||'<li><div><span>Nothing pending from earlier days.</span></div></li>';
+ const N=occs(t+1,t+30).filter(o=>!(o.m.freq==='d')&&!['cancel','nil','done'].includes(stat(o,now))).filter((o,i,a)=>a.findIndex(q=>q.m.id===o.m.id)===i).slice(0,10);
+ $('#next').innerHTML=N.map(o=>li(o.m.title,dshort(o.d)+', '+hm(o.start)+', '+LN[o.m.lv]+' level',`<button data-act="open" data-id="${esc(o.id)}">Open</button>`)).join('')||'<li><div><span>No weekly, monthly or one-off meetings in this period.</span></div></li>'}
+
+/* ---------- Month ---------- */
+const SY={done:'✓',late:'L',open:'?',cancel:'C',nil:'N',moved:'P',up:'•',soon:'•',due:'!',run:'▸',over:'▸'};
+function month(){const d=new Date(Date.now()+IST);const a=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+moOff,1)/DAY,b=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+moOff+1,0)/DAY;return[a,b]}
+const older=new Set();
+function rMonth(){const[a,b]=month(),now=Date.now(),t=today(),x=new Date(a*DAY);$('#moT').textContent=MO[x.getUTCMonth()]+' '+x.getUTCFullYear();
+ if(a<t-100&&api?.range&&!older.has(a)){older.add(a);api.range(ds(a),ds(b)).then(L=>{for(const[i,v]of L)O.has(i)||O.set(i,v);render()}).catch(()=>{})}
+ const inL=m=>lev==='all'||m.lv===lev;chips($('#chips3'),k=>[...M.values()].filter(m=>!m.gone&&(k==='all'||m.lv===k)).length);
+ const L=occs(a,b).filter(o=>inL(o.m)),due=L.filter(o=>{const s=stat(o,now);return s==='done'||(o.start<=now&&!['due','run','over'].includes(s))}),dn_=due.filter(o=>stat(o,now)==='done'),tm=dn_.filter(o=>o.doc.as),on=tm.filter(o=>delay(o)<=LATE),ex=due.filter(o=>['cancel','nil'].includes(stat(o,now))),op=due.filter(o=>stat(o,now)==='open'),mom=L.filter(o=>o.doc?.mom==='pending');
+ const mv=[...O.entries()].filter(([,v])=>v.nd&&v.d>=ds(a)&&v.d<=ds(b)).map(([i])=>find(i)).filter(o=>o&&inL(o.m));
+ $('#kpi').innerHTML=[[due.length?dn_.length+' of '+due.length:'0',"meetings due so far were held"],[tm.length?Math.round(on.length/tm.length*100)+'%':'–',tm.length?'of '+tm.length+' timed meeting'+(tm.length>1?'s':'')+' started within '+LATE+' min':'on-time starts, once meetings are timed here'],[op.length,'past meetings with status not marked'],[ex.length+mv.length,'cancelled, not held or postponed'],[mom.length,'minutes (MoM) still to be issued']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ const days=[];for(let n=a;n<=b;n++)days.push(n);
+ let h='<thead><tr><th class="n">Meeting</th>'+days.map(n=>`<th class="${n===t?'tdy':isOff(n)?'off':''}">${WD[wd(n)][0]}<br>${n-a+1}</th>`).join('')+'<th class="f">Held / due</th></tr></thead><tbody>';
+ for(const[k,nm]of LV){if(lev!=='all'&&lev!==k)continue;const ms=[...M.values()].filter(m=>m.lv===k&&(!m.gone||L.some(o=>o.m.id===m.id))).sort(byT);
+  h+=`<tr class="lv"><td colspan="${days.length+2}"><span style="position:sticky;left:0">${esc(nm)}</span></td></tr>`;
+  if(!ms.length)h+=`<tr><td colspan="${days.length+2}" style="text-align:left;height:56px"><span class="mut" style="position:sticky;left:0;font-size:15px">No meetings added yet${canW?` <button class="lnk" data-act="new" data-k="${k}">Add meeting</button>`:''}</span></td></tr>`;
+  for(const m of ms){const mine=L.filter(o=>o.m.id===m.id),md=due.filter(o=>o.m.id===m.id);
+   h+=`<tr><td class="n">${esc(m.title)}</td>`+days.map(n=>{const s=ds(n),o=mine.filter(q=>q.d===s).pop(),g=!o&&mv.find(q=>q.m.id===m.id&&q.base===s);let c='';if(o||g){const st=g?'moved':stat(o,now),kk=st==='done'&&delay(o)>LATE?'late':st,q=o||g;c=`<button class="c ${st} s-${kk==='late'?'soon':st}" data-act="open" data-id="${esc(q.id)}" title="${esc(m.title+', '+dshort(s)+' '+hm(q.start)+', '+ST[st])}" aria-label="${esc(m.title+', '+dshort(s)+', '+ST[st])}">${SY[kk]}</button>`}return`<td class="${isOff(n)?'off':''}">${c}</td>`}).join('')+`<td class="f">${md.length?md.filter(o=>stat(o,now)==='done').length+' / '+md.length:'–'}</td></tr>`}}
+ $('#mx').innerHTML=h+'</tbody>';const bx=$('#mx').parentElement,td=$('#mx .tdy');if(td&&bx.dataset.m!==String(a)&&bx.clientWidth){bx.dataset.m=a;bx.scrollLeft=Math.max(0,td.offsetLeft-bx.clientWidth*.55)}
+ $('#key').innerHTML=[['✓','Held','done'],['L','Held, started late','soon'],['▸','In progress','run'],['?','Status not marked','open'],['P','Postponed','moved'],['C','Cancelled','cancel'],['N','Not held','nil'],['•','Scheduled','up']].map(([c,n,k])=>`<span><i class="pill s-${k}" style="padding:0">${c}</i>${n}</span>`).join('')}
+
+/* ---------- Register ---------- */
+const FO={d:0,w:1,mw:2,md:2,x:3},byT=(a,b)=>FO[a.freq]-FO[b.freq]||a.time.localeCompare(b.time)||a.title.localeCompare(b.title);
+const LEAD=[[1440,'1 day'],[60,'1 hour'],[30,'30 min'],[15,'15 min'],[5,'5 min']];
+function nextOf(m){const t=today(),now=Date.now();if(m.gone)return null;for(const n of dates(m,t,t+400)){const o=find(m.id+'_'+ds(n));if(o&&['up','soon','due','run','over'].includes(stat(o,now)))return o}return null}
+function rReg(){chips($('#chips2'),k=>[...M.values()].filter(m=>!m.gone&&(k==='all'||m.lv===k)).length);const q=$('#q').value.trim().toLowerCase();let h='';
+ for(const[k,nm]of LV){if(lev!=='all'&&lev!==k)continue;const ms=[...M.values()].filter(m=>!m.gone&&m.lv===k&&(!q||[m.title,m.code,m.chair,m.fac,m.venue].join(' ').toLowerCase().includes(q))).sort(byT);if(!ms.length&&q)continue;
+  h+=`<h3 class="lvh">${esc(nm)}</h3>`+(ms.map(m=>{const n=nextOf(m),al=LEAD.filter(l=>(m.al||[]).includes(l[0])).map(l=>l[1]);return`<div class="mt"><div><b>${esc(m.title)}</b><span>${esc(who(m)||'Chair and facilitator not set')}</span><span>${esc(m.venue||'Venue not set')}</span></div><div><b>${esc(rule(m))}</b><span class="num">${esc(m.time)} to ${hm(ts('2026-01-01',m.time)+m.dur*MIN)}${m.tbc?' <em class="tbc" style="font-style:normal">Proposed time</em>':''}</span><span>${n?'Next: '+dshort(n.d):'No upcoming date'}${m.to?', until '+dmy(m.to):''}</span></div><div><span>${al.length?'Alerts '+al.join(', ')+' before':'Alert at start time only'}</span>${m.prep?.n?`<span>Review sheets due ${esc(m.prep.n)} ${m.prep.u==='h'?'hours':'working days'} before</span>`:''}</div><div class="row">${canW?(m.tbc?`<button data-act="conf" data-id="${esc(m.id)}">Confirm</button>`:'')+`<button data-act="edit" data-id="${esc(m.id)}">Edit</button><button data-act="mlNext" data-id="${esc(m.id)}">Send reminder mail</button>`:''}</div></div>`}).join('')||'<p class="mut" style="padding:12px 0">No meetings at this level yet.</p>')}
+ $('#reg').innerHTML=h||'<p class="mut">No meeting matches that search.</p>'}
+
+/* ---------- Alerts ---------- */
+function alerts(a,b){const t=today(),out=[];const add=(o,k,at,txt,bad)=>{if(at>a&&at<=b)out.push({k:o.id+'|'+k+'|'+at,at,o,txt,bad})};
+ for(const o of occs(t-1,t+9)){const s=o.doc?.st;if(s&&s!=='run')continue;
+  if(s==='run'){if(o.end-o.doc.as>10*MIN)add(o,'e5',o.end-5*MIN,'5 minutes left');add(o,'e',o.end,'Allotted time is over',1);continue}
+  for(const l of o.m.al||[])add(o,'l'+l,o.start-l*MIN,(l>=1440?'Tomorrow at '+hm(o.start):'Starts in '+span(l*MIN)+', at '+hm(o.start)));
+  add(o,'s',o.start,'Scheduled to start now');add(o,'n',o.start+10*MIN,'10 minutes past start time and not marked as started',1);
+  const p=prepAt(o);if(p){add(o,'p2',p-2*60*MIN,'Review sheets due in 2 hours, by '+hm(p));add(o,'p',p,'Review sheets are due now')}}
+ return out.sort((x,y)=>x.at-y.at)}
+let ac=null;function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{}}
+function chime(bad){if(!ac||ac.state!=='running')return;const t=ac.currentTime;(bad?[740,740,740]:[880,660]).forEach((f,i)=>[1,2.76].forEach((k,j)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(.0001,t+i*.34);g.gain.exponentialRampToValueAtTime(j?.05:.28,t+i*.34+.015);g.gain.exponentialRampToValueAtTime(.0001,t+i*.34+(j?.5:1.3));o.connect(g).connect(ac.destination);o.start(t+i*.34);o.stop(t+i*.34+1.4)}))}
+function fire(x){if(/\|l(60|30|15|5)\|/.test(x.k||'')&&x.o.start>Date.now())x.txt='Starts in '+span(x.o.start-Date.now())+', at '+hm(x.o.start);const title=x.title||x.o.m.title,id=x.o?.id;
+ if(opt.s)chime(x.bad);if(opt.v&&'speechSynthesis'in window){try{const u=new SpeechSynthesisUtterance(title+'. '+x.txt);u.lang='en-IN';speechSynthesis.speak(u)}catch{}}
+ if(reg&&document.hidden&&'Notification'in window&&Notification.permission==='granted')reg.showNotification(title,{body:x.txt,tag:id||'test',renotify:true,icon:'icon-192.png'}).catch(()=>{});
+ if(id)clearPops(id);const el=document.createElement('div');el.className='pop'+(x.bad?' bad':'');if(id)el.dataset.o=id;el.innerHTML=`<b>${esc(title)}</b>${esc(x.txt)}${x.o?.m.venue?'<br>'+esc(x.o.m.venue):''}<div class="row">${id?`<button class="pri" data-act="popOpen" data-id="${esc(id)}">Open</button>`:''}${x.o?'<button data-p="z">Snooze 5 min</button>':''}<button data-p="x">Dismiss</button></div>`;
+ el.addEventListener('click',e=>{const p=e.target.dataset?.p;if(p==='z')snoozed.push({...x,at:Date.now()+5*MIN,k:x.k+'z'+Date.now()});if(p)el.remove()});
+ $('#pops').prepend(el);while($('#pops').children.length>4)$('#pops').lastChild.remove();
+ if(x.o){log.unshift({at:Date.now(),t:title,x:x.txt});log=log.slice(0,40);LS.set('log',log)}if(view==='alerts')rAlerts()}
+const clearPops=id=>document.querySelectorAll('.pop').forEach(e=>e.dataset.o===id&&e.remove());
+function check(now){for(const x of alerts(now-10*MIN,now)){if(fired[x.k])continue;fired[x.k]=now;fire(x)}
+ snoozed=snoozed.filter(x=>{if(x.at>now)return true;const s=stat(find(x.o.id)||x.o,now);if(!['done','cancel','nil'].includes(s))fire({...x,txt:live(find(x.o.id)||x.o,s,now)});return false});
+ for(const k in fired)if(now-fired[k]>3*DAY)delete fired[k];LS.set('fired',fired)}
+function rAlerts(){const now=Date.now(),L=alerts(now,now+DAY);const li=(t,b,s)=>`<li><time>${t}</time><div><b>${esc(b)}</b><br><span class="mut">${esc(s)}</span></div></li>`;
+ $('#alN').innerHTML=L.slice(0,40).map(x=>li((dayOf(x.at)===ds(today())?'Today ':'Tomorrow ')+hm(x.at),x.o.m.title,x.txt)).join('')||'<li><div class="mut" style="grid-column:1/-1">No alerts due in the next 24 hours.</div></li>';
+ $('#alL').innerHTML=log.slice(0,20).map(x=>li((dayOf(x.at)===ds(today())?'':dmy(dayOf(x.at)).slice(0,5)+' ')+hm(x.at),x.t,x.x)).join('')||'<li><div class="mut" style="grid-column:1/-1">None yet. Alerts appear here after they sound.</div></li>';
+ $('#oS').checked=opt.s;$('#oV').checked=opt.v;$('#oVl').hidden=!('speechSynthesis'in window);
+ if(!$('#v-alerts').contains(document.activeElement)||document.activeElement.tagName!=='TEXTAREA'){$('#oSun').checked=(C.off||[]).includes(0);$('#oSat').checked=(C.off||[]).includes(6);$('#oHol').value=(C.hol||[]).map(h=>dmy(h.d)+' '+(h.n||'')).join('\n')}}
+
+/* ---------- panel: one occurrence ---------- */
+let back=null;
+function openPanel(h){$('#toast').hidden=true;back=back||document.activeElement;$('#panel').innerHTML=h;$('#veil').hidden=false;$('#main').inert=true;$('#veil').scrollTop=0;$('#panel').focus()}
+function closePanel(){$('#veil').hidden=true;$('#main').inert=false;curO=null;back?.focus?.();back=null}
+const X='<button data-act="close" aria-label="Close">Close</button>';let curO=null;
+function notice(o){const p=prepAt(o),m=o.m;return['REMINDER: '+m.title,'Date and time: '+dshort(o.d)+', '+hm(o.start)+' to '+hm(o.start+o.dur*MIN)+' hrs',m.venue&&'Venue: '+m.venue,m.chair&&'Chair: '+m.chair,m.fac&&'Facilitator: '+m.fac,m.link&&'Link: '+m.link,p&&'Review sheets due by: '+dshort(dayOf(p))+', '+hm(p)+' hrs',o.doc?.nd&&'Postponed from '+dshort(o.base),m.agenda?.length&&'Agenda:\n'+m.agenda.map((a,i)=>i+1+'. '+a.t).join('\n')].filter(Boolean).join('\n')}
+function occPanel(id){const o=find(id);if(!o)return;curO=id;const now=Date.now(),s=stat(o,now),x=o.doc||{},m=o.m,fin=['done','cancel','nil'].includes(s),p=prepAt(o);
+ const tr=[...(x.tr||[]).map(r=>dmy(r.d)+' '+r.t),x.nd&&dmy(x.nd)+' '+x.nt].filter(Boolean);
+ openPanel(`<div class="top"><div><h2>${esc(m.title)}</h2><p style="margin-top:8px"><span class="pill s-${s}">${ST[s]}</span> <span class="mut">${esc(live(o,s,now))}</span></p></div>${X}</div>
+ <dl><dt>When</dt><dd>${dshort(o.d)}, ${hm(o.start)} to ${hm(o.start+o.dur*MIN)}${m.tbc?' (proposed time)':''}</dd>${tr.length>1?`<dt>Dates</dt><dd>${esc(tr.join(' → '))}</dd>`:''}<dt>Level</dt><dd>${esc(LN[m.lv])}</dd><dt>Chair</dt><dd>${esc(m.chair||'Not set')}</dd><dt>Facilitator</dt><dd>${esc(m.fac||'Not set')}</dd><dt>Venue</dt><dd>${esc(m.venue||'Not set')}</dd>${/^https:\/\//.test(m.link||'')?`<dt>Link</dt><dd><a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.link)}</a></dd>`:''}${p?`<dt>Review sheets</dt><dd>Due ${dshort(dayOf(p))}, ${hm(p)}</dd>`:''}${m.agenda?.length?`<dt>Agenda</dt><dd>${m.agenda.map((a,i)=>i+1+'. '+esc(a.t)+(x.al?.[i]!=null?` (${x.al[i]} min taken)`:a.m?` (${esc(a.m)} min)`:'')).join('<br>')}</dd>`:''}${x.why?`<dt>Reason</dt><dd>${esc(x.why)}</dd>`:''}</dl>
+ <div class="row">${canW&&!fin?btns(o,s,1).replace(/<button[^>]*data-act="open"[^>]*>.*?<\/button>/g,''):''}<button data-act="copy" data-id="${esc(id)}">Copy reminder text</button>${canW&&!fin&&o.start>now?`<button data-act="mlAsk" data-id="${esc(id)}">Send reminder mail</button>`:''}${canW?`<button data-act="edit" data-id="${esc(m.id)}">Edit meeting</button>`:''}</div>
+ ${!canW?'':fin||s==='run'||s==='over'?`<hr><div class="fm">${s==='done'?`<label><span>Actual start</span><input type="time" id="pA" value="${x.as?hm(x.as):''}"></label><label><span>Actual end</span><input type="time" id="pE" value="${x.ae?hm(x.ae):''}"></label><label class="w2"><span>Minutes (MoM)</span><select id="pM">${[['na','Not required'],['pending','Pending'],['issued','Issued']].map(([v,n])=>`<option value="${v}" ${(x.mom||'na')===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label class="w2"><span>Remarks</span><textarea id="pN" rows="3">${esc(x.note||'')}</textarea></label></div><p class="err" id="pErr"></p><div class="row" style="margin-top:12px"><button class="pri" data-act="saveOcc" data-id="${esc(id)}">Save</button><button data-act="reset" data-id="${esc(id)}">Clear status</button></div>`
+ :`<hr><h3>Postpone, cancel or mark as not held</h3><div class="fm" style="margin-top:12px"><label><span>New date</span><input type="date" id="pD" value="${ds(Math.max(dn(o.d),today())+1)}"></label><label><span>New time</span><input type="time" id="pT" value="${o.t}"></label><label class="w2"><span>Reason</span><input id="pW" maxlength="200" placeholder="For example, HOP on tour"></label></div><p class="err" id="pErr"></p><div class="row" style="margin-top:12px"><button class="pri" data-act="postp" data-id="${esc(id)}">Postpone to new date</button><button data-act="cancel" data-id="${esc(id)}">Cancel this one</button>${o.start<now?`<button data-act="nil" data-id="${esc(id)}">Not held</button>`:''}</div>`}`)}
+
+/* ---------- panel: meeting form ---------- */
+function form(id,lv){const n=!id,m=id?M.get(id):{title:'',code:'',lv:lv||(lev==='all'?'hop':lev),chair:'',fac:'',venue:'',link:'',freq:'w',n:1,days:[wd(today())],dom:1,nth:1,wd:1,dates:[],from:ds(today()),to:'',time:'11:00',dur:60,hol:'next',al:[60,15],prep:null,agenda:[],mom:true};
+ const sel=(i,o,v)=>`<select id="${i}">${o.map(([k,t])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`,inp=(i,l,v,a='')=>`<label><span>${l}</span><input id="${i}" value="${esc(v??'')}" ${a}></label>`;
+ openPanel(`<form id="mf" data-id="${esc(id||'')}"><div class="top"><h2>${n?'Add a meeting':'Edit meeting'}</h2>${X.replace('<button','<button type="button"')}</div><div class="fm">
+ <label class="w2"><span>Meeting name</span><input id="f1" value="${esc(m.title)}" required maxlength="90"></label>${inp('f2','Short name for the dial',m.code,'maxlength="9"')}<label><span>Level</span>${sel('f3',LV,m.lv)}</label>
+ ${inp('f4','Chair',m.chair,'maxlength="80"')}${inp('f5','Facilitator',m.fac,'maxlength="80"')}${inp('f6','Venue',m.venue,'maxlength="120"')}${inp('f7','Online link <span class="hint">public: use Mail list, Members for Teams links</span>',m.link,'type="url" placeholder="https://"')}
+ ${inp('f8','Start time',m.time,'type="time" required')}${inp('f9','Duration in minutes',m.dur,'type="number" min="5" max="600" required')}
+ <label class="w2"><span>Repeats</span>${sel('fr',[['d','Daily'],['w','Weekly'],['md','Monthly, on a date'],['mw','Monthly, on a weekday'],['x','On dates I choose (once or periodic)']],m.freq)}</label>
+ <label data-f="d w md mw"><span id="fnL">Every</span><input id="fn" type="number" min="1" max="12" value="${esc(m.n||1)}"></label>
+ <fieldset class="w2" data-f="w"><legend>On</legend><div class="days">${[1,2,3,4,5,6,0].map(d=>`<label class="ck"><input type="checkbox" name="dy" value="${d}" ${(m.days||[]).includes(d)?'checked':''}>${WD[d]}</label>`).join('')}</div></fieldset>
+ <label data-f="md"><span>Day of month</span><input id="fd" type="number" min="1" max="31" value="${esc(m.dom||1)}"></label>
+ <label data-f="mw"><span>Which week</span>${sel('fk',[[1,'First'],[2,'Second'],[3,'Third'],[4,'Fourth'],[-1,'Last']],m.nth)}</label><label data-f="mw"><span>Weekday</span>${sel('fw',WD.map((w,i)=>[i,w]),m.wd)}</label>
+ <label class="w2" data-f="x"><span>Dates <span class="hint">one per line, such as 22.01.2027</span></span><textarea id="fx" rows="3">${(m.dates||[]).map(dmy).join('\n')}</textarea></label>
+ <label data-f="d w md mw"><span>From</span><input id="fa" type="date" value="${esc(m.from)}"></label><label data-f="d w md mw"><span>Until <span class="hint">leave blank for no end</span></span><input id="fb" type="date" value="${esc(m.to||'')}"></label>
+ <label class="w2" data-f="d w md mw"><span>If it falls on a non-working day</span>${sel('fh',[['skip','Skip it'],['next','Move to next working day'],['prev','Move to previous working day'],['hold','Hold it anyway']],m.hol)}</label>
+ <fieldset class="w2"><legend>Alerts before start <span class="hint">the start time itself always alerts</span></legend><div class="days">${LEAD.map(([v,t])=>`<label class="ck"><input type="checkbox" name="al" value="${v}" ${(m.al||[]).includes(v)?'checked':''}>${t}</label>`).join('')}</div></fieldset>
+ <label><span>Review sheets due before</span><input id="fp" type="number" min="0" max="90" value="${esc(m.prep?.n||0)}"></label><label><span>Counted in</span>${sel('fu',[['h','Hours'],['wd','Working days']],m.prep?.u||'h')}</label>
+ <label class="w2"><span>Agenda <span class="hint">one item per line. Add minutes after a bar, such as Safety | 10. Items without minutes share the remaining time.</span></span><textarea id="fg" rows="5">${esc((m.agenda||[]).map(a=>a.t+(a.m?' | '+a.m:'')).join('\n'))}</textarea></label>
+ <label class="ck w2"><input type="checkbox" id="fm" ${m.mom?'checked':''}>Minutes (MoM) must be issued after this meeting</label></div>
+ <p class="err" id="fErr"></p><div class="row" style="margin-top:16px"><button class="pri">${m.tbc?'Save and confirm timing':'Save meeting'}</button>${n?'':`<button type="button" data-act="del" data-id="${esc(id)}">Remove meeting</button>`}</div></form>`);fsync()}
+function fsync(){const f=$('#fr').value;document.querySelectorAll('#mf [data-f]').forEach(e=>e.hidden=!e.dataset.f.split(' ').includes(f));$('#fnL').textContent=f==='d'?'Every how many days':f==='w'?'Every how many weeks':'Every how many months'}
+const pd=s=>{const m=s.trim().match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);if(m){const r=m[3]+'-'+p2(m[2])+'-'+p2(m[1]);return isDate(r)?r:null}const i=s.trim().slice(0,10);return isDate(i)?i:null};
+function saveForm(){const v=i=>$('#'+i).value.trim(),old=$('#mf').dataset.id,bad=t=>{$('#fErr').textContent=t},f=v('fr'),ck=n=>[...document.querySelectorAll(`#mf [name=${n}]:checked`)].map(e=>+e.value);
+ const raw=v('fx').split(/[\n,]+/).filter(s=>s.trim()),xs=raw.map(pd);
+ if(!v('f1'))return bad('Enter the meeting name.');if(!isTime(v('f8')))return bad('Enter a start time.');const dur=+v('f9');if(!(dur>=5&&dur<=600))return bad('Duration must be between 5 and 600 minutes.');
+ if(f==='w'&&!ck('dy').length)return bad('Choose at least one weekday.');if(f==='x'&&xs.includes(null))return bad('This date could not be read: '+raw[xs.indexOf(null)].trim()+'. Write it as 22.01.2027.');
+ if(f!=='x'&&!isDate(v('fa')))return bad('Enter the date it starts from.');if(f!=='x'&&v('fb')&&v('fb')<v('fa'))return bad('The until date is before the from date.');if(v('f7')&&!/^https:\/\//.test(v('f7')))return bad('The online link must start with https://');
+ const ag=v('fg').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(.*?)\s*\|\s*(\d+)/);return m?{t:m[1],m:+m[2]}:{t:s.replace(/\s*\|.*$/,'')}});
+ const id=old||'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ put('meetings/'+id,{title:v('f1'),code:v('f2')||v('f1').slice(0,8),lv:v('f3'),chair:v('f4'),fac:v('f5'),venue:v('f6'),link:v('f7'),time:v('f8'),dur,freq:f,n:Math.max(1,+v('fn')||1),days:ck('dy'),dom:Math.min(31,Math.max(1,+v('fd')||1)),nth:+v('fk'),wd:+v('fw'),dates:[...new Set(xs)].filter(Boolean).sort(),from:isDate(v('fa'))?v('fa'):ds(today()),to:f==='x'?'':v('fb'),hol:v('fh'),al:ck('al').sort((a,b)=>b-a),prep:+v('fp')>0?{n:+v('fp'),u:v('fu')}:null,agenda:ag,mom:$('#fm').checked});
+ closePanel();toast(v1(id)+' saved')}
+const v1=id=>M.get(id)?.title||'Meeting';
+
+/* ---------- in-room timer ---------- */
+let tid=null;
+function slots(o){const A=o.m.agenda||[],tot=o.dur+(o.doc?.ext||0),g=A.reduce((s,a)=>s+(a.m||0),0),b=A.filter(a=>!a.m).length;return A.map(a=>a.m||Math.max(1,(tot-g)/b))}
+function openTimer(id){closePanel();tid=id;$('#timer').hidden=false;$('#main').inert=true;rTimer()}
+function closeTimer(){if(!tid)return;tid=null;$('#timer').hidden=true;$('#main').inert=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+function rTimer(){if(!tid)return;const o=find(tid);if(!o||o.doc?.st!=='run'){closeTimer();return}const A=o.m.agenda||[],S=slots(o),i=o.doc.ai??0,x=o.doc,ids=esc(tid);
+ $('#timer').innerHTML=`<div class="tp pad"><h2>${esc(o.m.title)}</h2><div class="row"><button data-act="full">Full screen</button><button data-act="tclose">Close</button></div></div><div id="tBody" class="pad ${A.length?'':'solo'}"><div><p id="tS"></p><p id="tC" role="timer"></p><div id="tBar"><i></i></div>${A.length?'<p id="tI"></p>':''}<div class="row">${!canW?'':(A.length&&i<A.length-1?`<button class="pri" data-act="item" data-id="${ids}">Next item</button>`:'')+`<button data-act="ext" data-id="${ids}">Add 5 min</button><button class="${A.length&&i<A.length-1?'':'pri'}" data-act="end" data-id="${ids}">End meeting</button>`}</div></div>${A.length?`<ol id="tA">${A.map((a,k)=>`<li class="${k===i?'on':k<i?'dn':''}"><span>${k+1}. ${esc(a.t)}</span><span class="num">${k<i&&x.al?.[k]!=null?x.al[k]+' min taken':Math.round(S[k]*10)/10+' min'}</span></li>`).join('')}</ol>`:''}</div>`;tickTimer(Date.now())}
+function tickTimer(now){if(!tid||!$('#tC'))return;const o=find(tid);if(!o||o.doc?.st!=='run')return;const l=o.end-now,T=$('#timer');T.className=l<0?'over':l<Math.min(5*MIN,(o.end-o.doc.as)*.2)?'warn':'';
+ $('#tC').textContent=l<0?'+'+cd(-l):cd(l);$('#tS').textContent=(l<0?'Time over. ':'Time left. ')+'Started '+hm(o.doc.as)+', closes '+hm(o.end)+(o.doc.ext?', extended by '+o.doc.ext+' min':'');$('#tBar i').style.width=Math.min(100,(now-o.doc.as)/(o.end-o.doc.as)*100)+'%';
+ if($('#tI')){const i=o.doc.ai??0,r=(o.doc.aa||o.doc.as)+slots(o)[i]*MIN-now;$('#tI').textContent=`Item ${i+1}: ${o.m.agenda[i].t}, ${r<0?cd(-r)+' over':cd(r)+' left'}`}}
+
+/* ---------- files ---------- */
+async function saveFile(name,data){if(dl){try{await dl.save({filename:name,data});toast(name+' is ready')}catch(e){if(e?.code!=='declined')toast('The file could not be saved here. Open the page in a browser and try again.')}}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}
+function csv(){const[a,b]=month(),now=Date.now(),q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+ const R=[['Date','Planned start','Planned end','Level','Meeting','Chair','Facilitator','Venue','Status','Actual start','Actual end','Start delay (min)','Duration (min)','MoM','Original date','Reason','Remarks']];
+ for(const o of occs(a,b)){if(lev!=='all'&&o.m.lv!==lev)continue;const x=o.doc||{},l=delay(o);R.push([dmy(o.d),hm(o.start),hm(o.start+o.dur*MIN),LN[o.m.lv],o.m.title,o.m.chair,o.m.fac,o.m.venue,ST[stat(o,now)],x.as?hm(x.as):'',x.ae?hm(x.ae):'',l==null?'':Math.max(0,l),x.as&&x.ae?Math.round((x.ae-x.as)/MIN):'',{pending:'Pending',issued:'Issued'}[x.mom]||'',x.nd?dmy(x.d):'',x.why,x.note])}
+ saveFile('Simhadri meeting status '+(lev==='all'?'':LN[lev].replace(/&/g,' and ').replace(/[()]/g,'').replace(/\s+/g,' ')+' ')+ds(a).slice(0,7)+'.csv','﻿'+R.map(r=>r.map(q).join(',')).join('\r\n'))}
+function ics(){const now=Date.now(),t=today(),z=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d+/g,''),e=s=>String(s||'').replace(/([\\;,])/g,'\\$1').replace(/\r?\n/g,'\\n');
+ const fold=l=>{let o='',c='',n=0;for(const ch of l){const k=new TextEncoder().encode(ch).length;if(n+k>73){o+=c+'\r\n ';c='';n=1}c+=ch;n+=k}return o+c};
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NTPC Simhadri//Meeting Timekeeper//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Simhadri meetings'];
+ for(const o of occs(t,t+90)){if(o.start<now||['cancel','nil','done'].includes(stat(o,now))||(lev!=='all'&&o.m.lv!==lev))continue;
+  L.push('BEGIN:VEVENT','UID:'+o.id+'@simhadri-timekeeper','DTSTAMP:'+z(now),'DTSTART:'+z(o.start),'DTEND:'+z(o.start+o.dur*MIN),'SUMMARY:'+e(o.m.title),'DESCRIPTION:'+e([LN[o.m.lv]+' level',who(o.m),o.m.tbc&&'Proposed time, to be confirmed',o.m.link].filter(Boolean).join('\n')));if(o.m.venue)L.push('LOCATION:'+e(o.m.venue));
+  for(const a of(o.m.al?.length?o.m.al:[0]))L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(o.m.title),'TRIGGER:-PT'+a+'M','END:VALARM');L.push('END:VEVENT')}
+ L.push('END:VCALENDAR');saveFile('Simhadri meetings.ics',L.map(fold).join('\r\n')+'\r\n')}
+
+/* ---------- drawing and events ---------- */
+let sig='';
+function render(){LS.set('lev',lev);document.querySelectorAll('.w').forEach(e=>e.hidden=!canW);
+ if(view==='today')rToday();if(view==='month')rMonth();if(view==='meetings')rReg();if(view==='mail')rMail();if(view==='alerts')rAlerts();rTimer();sig=mark()}
+const mark=()=>{const t=today(),n=Date.now();return t+occs(t-1,t).map(o=>o.id+stat(o,n)).join()+(F?F[0].id+stat(F[0],n):'')+Math.floor(n/(5*MIN))};
+const VIEWS=['today','month','meetings','mail','alerts'];
+function route(){const h=location.hash.slice(1);view= VIEWS.includes(h)?h:'today';for(const v of VIEWS)$('#v-'+v).hidden=v!==view;document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render()}
+let lastT=today();
+function tick(){const now=Date.now();if(!loaded)return;if(today()!==lastT){if(dayN===lastT)dayN=today();lastT=today()}
+ check(now);if(mark()!==sig)render();else if(view==='today'){tickHero(now);if(now%15000<1000)document.querySelectorAll('[data-live]').forEach(e=>{const o=find(e.dataset.live);if(o)e.textContent=live(o,stat(o,now),now)})}
+ tickTimer(now);
+ const r=F&&F[0];document.title=r&&['run','over','due','soon'].includes(F[1])?(F[1]==='run'?cd(r.end-now)+' left':F[1]==='soon'?'In '+cd(r.start-now):'+'+cd(now-(F[1]==='due'?r.start:r.end)))+' '+r.m.title:'Simhadri Meeting Timekeeper'}
+const sndL=()=>{$('#snd').textContent=opt.s?'Sound on':'Sound off';$('#snd').setAttribute('aria-pressed',opt.s);LS.set('opt',opt)};
+const ACT={sound(){opt.s=!opt.s;sndL();if(opt.s){audio();setTimeout(()=>chime(),120)}if(view==='alerts')rAlerts()},
+ day(e){const n=+e.dataset.n;dayN=n?dayN+n:today();render()},mon(e){const n=+e.dataset.n;moOff=n?moOff+n:0;render()},lev(e){lev=e.dataset.k;render()},go(e){location.hash=e.dataset.k},
+ new(e){form('',e?.dataset.k)},edit(e,id){form(id)},conf(e,id){const m=M.get(id),{id:_,tbc,...r}=m;put('meetings/'+id,r);toast(m.title+' timing confirmed',()=>put('meetings/'+id,{...r,tbc:true}))},
+ del(e,id){const{id:_,...m}=M.get(id);closePanel();put('meetings/'+id,{...m,gone:true});toast(m.title+' removed. Past records are kept.',()=>put('meetings/'+id,m))},
+ open(e,id){occPanel(id)},popOpen(e,id){e.closest('.pop').remove();find(id)?.doc?.st==='run'?openTimer(id):(closeTimer(),occPanel(id))},close:closePanel,
+ start(e,id){audio();const o=find(id);closePanel();start(o)},end(e,id){const o=find(id);closePanel();finish(o)},held(e,id){held(find(id))},mom(e,id){const o=find(id);setOcc(o,{mom:'issued',momAt:Date.now()},'MoM marked as issued')},
+ timer(e,id){openTimer(id)},tclose:closeTimer,ext(e,id){const o=find(id);setOcc(o,{ext:(o.doc.ext||0)+5})},full(){const t=$('#timer');document.fullscreenElement?document.exitFullscreen():t.requestFullscreen?.().catch(()=>toast('Full screen is not allowed in this view.'))},
+ item(e,id){const o=find(id),x=o.doc,i=x.ai??0,al=[...(x.al||[])];al[i]=Math.round((Date.now()-(x.aa||x.as))/MIN);setOcc(o,{ai:i+1,aa:Date.now(),al})},
+ postp(e,id){const o=find(id),d=$('#pD').value,t=$('#pT').value;if(!isDate(d)||!isTime(t))return void($('#pErr').textContent='Enter the new date and time.');if(ts(d,t)<Date.now())return void($('#pErr').textContent='The new date and time is already past.');const x=o.doc||{};closePanel();setOcc(o,{nd:d,nt:t,pt:x.pt||o.m.time,why:$('#pW')?.value.trim()||x.why||'',tr:[...(x.tr||[]),{d:o.d,t:o.t}]},o.m.title+' postponed to '+dmy(d)+', '+t)},
+ cancel(e,id){const o=find(id),w=$('#pW').value.trim();closePanel();setOcc(o,{...frz(o),st:'cancel',why:w},o.m.title+' cancelled for '+dmy(o.d))},nil(e,id){const o=find(id),w=$('#pW').value.trim();closePanel();setOcc(o,{...frz(o),st:'nil',why:w},o.m.title+' marked as not held')},
+ reset(e,id){const o=find(id);closePanel();setOcc(o,{st:undefined,as:undefined,ae:undefined,ext:undefined,mom:undefined,momAt:undefined,ai:undefined,aa:undefined,al:undefined,pt:o.doc?.nd?o.doc.pt:undefined,pd:undefined,why:undefined},'Status cleared')},
+ saveOcc(e,id){const o=find(id),p={note:$('#pN').value.trim()};if($('#pM')){p.mom=$('#pM').value;const a=$('#pA').value,b=$('#pE').value;if(b&&!a)return void($('#pErr').textContent='Enter the actual start as well.');if(a&&b&&b<a)return void($('#pErr').textContent='The actual end is before the actual start.');p.as=a?(o.doc.as&&hm(o.doc.as)===a?o.doc.as:ts(o.d,a)):undefined;p.ae=b?(o.doc.ae&&hm(o.doc.ae)===b?o.doc.ae:ts(o.d,b)):undefined}closePanel();setOcc(o,p,'Saved')},
+ copy(e,id){navigator.clipboard.writeText(notice(find(id))).then(()=>toast('Reminder text copied. Paste it into WhatsApp or email.')).catch(()=>toast('Copying is blocked in this view.'))},
+ csv,ics,test(){audio();setTimeout(()=>fire({title:'Test alert',txt:'This is how a meeting alert looks and sounds.'}),150)},
+ saveCfg(){const h=$('#oHol').value.split('\n').filter(s=>s.trim()).map(s=>({d:pd(s),n:s.trim().replace(/^\S+\s*/,''),s}));const b=h.find(x=>!x.d);if(b)return toast('This line has no readable date: '+b.s.trim());put('config/station',{off:[...($('#oSun').checked?[0]:[]),...($('#oSat').checked?[6]:[])],hol:h.map(({d,n})=>({d,n})).sort((a,b)=>a.d<b.d?-1:1)});document.activeElement?.blur();toast('Non-working days saved')},
+ install(){ask?.prompt();ask=null;$('#inst').hidden=true},
+ notify(){Notification.requestPermission().then(p=>{ntf();toast(p==='granted'?'Notifications are on for this device.':'Notifications stay off. You can allow them in the browser settings for this site.')})},
+ admin:admPanel,ghSave(){closePanel();flush()},ghOut:logout};
+document.addEventListener('click',e=>{if(opt.s)audio();const b=e.target.closest?.('[data-act]');if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b,b.dataset.id);else if(e.target.id==='veil'&&!$('#mf'))closePanel()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='mf')saveForm();if(e.target.id==='gf')login()});
+document.addEventListener('change',e=>{if(e.target.id==='fr')fsync();if(e.target.id==='oS'){opt.s=e.target.checked;sndL()}if(e.target.id==='oV'){opt.v=e.target.checked;sndL()}});
+$('#q').addEventListener('input',rReg);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#veil').hidden)closePanel();else if(tid&&!document.fullscreenElement)closeTimer()}});
+addEventListener('hashchange',route);
+
+/* ---------- start ---------- */
+function ready(){loaded=true;render()}
+/* ---------- locking the mail list: the site and the Gmail script use this same code ---------- */
+const BOX = (() => {
+  const K = [], H = [];
+  for (let n = 2; K.length < 64; n++) {
+    let p = true;
+    for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; }
+    if (!p) continue;
+    const f = x => ((x - Math.floor(x)) * 4294967296) | 0;
+    if (H.length < 8) H.push(f(Math.pow(n, 1 / 2)));
+    K.push(f(Math.pow(n, 1 / 3)));
+  }
+  function sha(b) {
+    const n = b.length, L = ((n + 8 >> 6) + 1) * 64, m = new Uint8Array(L), w = new Int32Array(64), h = H.slice(), r = (x, k) => x >>> k | x << 32 - k;
+    m.set(b); m[n] = 128;
+    const bits = n * 8; for (let i = 0; i < 4; i++) m[L - 1 - i] = bits >>> i * 8; m[L - 5] = Math.floor(n / 536870912);
+    for (let o = 0; o < L; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = m[o + i * 4] << 24 | m[o + i * 4 + 1] << 16 | m[o + i * 4 + 2] << 8 | m[o + i * 4 + 3];
+      for (let i = 16; i < 64; i++) { const a = w[i - 15], c = w[i - 2]; w[i] = w[i - 16] + (r(a, 7) ^ r(a, 18) ^ a >>> 3) + w[i - 7] + (r(c, 17) ^ r(c, 19) ^ c >>> 10) | 0; }
+      let [a, c, d, e, f, g, p, q] = h;
+      for (let i = 0; i < 64; i++) {
+        const x = q + (r(f, 6) ^ r(f, 11) ^ r(f, 25)) + (f & g ^ ~f & p) + K[i] + w[i] | 0, y = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & c ^ a & d ^ c & d) | 0;
+        q = p; p = g; g = f; f = e + x | 0; e = d; d = c; c = a; a = x + y | 0;
+      }
+      [a, c, d, e, f, g, p, q].forEach((v, i) => { h[i] = h[i] + v | 0; });
+    }
+    const out = new Uint8Array(32); h.forEach((v, i) => { for (let j = 0; j < 4; j++) out[i * 4 + j] = v >>> 24 - j * 8; }); return out;
+  }
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; a.forEach(x => { o.set(x, i); i += x.length; }); return o; };
+  function mac(key, msg) { const k = new Uint8Array(64); k.set(key.length > 64 ? sha(key) : key); return sha(cat(k.map(x => x ^ 92), sha(cat(k.map(x => x ^ 54), msg)))); }
+  const bytes = s => { const a = []; encodeURIComponent(s).replace(/%([0-9A-F]{2})|([^%])/g, (m, h, c) => { a.push(h ? parseInt(h, 16) : c.charCodeAt(0)); return ''; }); return Uint8Array.from(a); };
+  const chars = b => { const o = []; for (const x of b) o.push('%' + (x < 16 ? '0' : '') + x.toString(16)); return decodeURIComponent(o.join('')); };
+  const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const b64 = b => { let o = ''; for (let i = 0; i < b.length; i += 3) { const n = b[i] << 16 | (b[i + 1] || 0) << 8 | (b[i + 2] || 0); o += AB[n >> 18] + AB[n >> 12 & 63] + (i + 1 < b.length ? AB[n >> 6 & 63] : '=') + (i + 2 < b.length ? AB[n & 63] : '='); } return o; };
+  const un = s => { s = s.replace(/=+$/, ''); const o = new Uint8Array(Math.floor(s.length * 3 / 4)); let n = 0, k = 0, j = 0; for (const c of s) { n = (n << 6 | AB.indexOf(c)) & 16777215; k += 6; if (k >= 8) { k -= 8; o[j++] = n >> k & 255; } } return o; };
+  const flow = (key, nonce, d) => { const k = mac(key, bytes('enc')), o = new Uint8Array(d.length); for (let i = 0; i < d.length; i += 32) { const c = i / 32, s = mac(k, cat(nonce, [c >>> 24 & 255, c >>> 16 & 255, c >>> 8 & 255, c & 255])); for (let j = 0; j < 32 && i + j < d.length; j++) o[i + j] = d[i + j] ^ s[j]; } return o; };
+  const tag = (key, name, nonce, d) => mac(mac(key, bytes('mac')), cat(bytes(name), [0], nonce, d)).slice(0, 16);
+  /* name ties each locked value to its place in the file; random is 16 fresh random bytes */
+  function seal(key, name, value, random) { const k = bytes(key); let t = JSON.stringify(value); const n = bytes(t).length; t += ' '.repeat((64 - n % 64) % 64); const d = flow(k, random, bytes(t)); return b64(cat(random, tag(k, name, random, d), d)); }
+  function open(key, name, text) { const k = bytes(key), b = un(String(text)), nonce = b.slice(0, 16), d = b.slice(32), t = tag(k, name, nonce, d); let x = b.length < 33 ? 1 : 0; for (let i = 0; i < 16; i++) x |= t[i] ^ b[16 + i]; if (x) throw new Error('locked with a different key'); return JSON.parse(chars(flow(k, nonce, d))); }
+  const check = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 65536; return ('000' + h.toString(16)).slice(-4); };
+  const makeKey = hex => { const a = 'SMT' + hex.toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 60); return a + check(a); };
+  const goodKey = k => /^SMT[0-9a-f]{64}$/.test(k) && check(k.slice(0, -4)) === k.slice(-4);
+  /* who gets mails for a meeting: chair and facilitator by designation, then chosen people and groups */
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const holds = (p, role) => !!norm(role) && String(p.d || '').split(/[\/;,]+/).some(x => norm(x) === norm(role));
+  function members(m, rec, dir) {
+    const r = rec || {}, pick = list => (list || []).reduce((o, x) => o.concat(x[0] === '#' ? dir.filter(p => (p.g || []).some(g => norm(g) === norm(x.slice(1)))) : dir.filter(p => p.i === x)), []);
+    const once = L => L.filter((p, i) => L.findIndex(q => q.m === p.m) === i);
+    const to = once((r.auto === false ? [] : dir.filter(p => holds(p, m.chair) || holds(p, m.fac))).concat(pick(r.to)));
+    return { to, cc: once(pick(r.cc)).filter(p => !to.some(q => q.m === p.m)) };
+  }
+  return { sha, mac, bytes, seal, open, makeKey, goodKey, norm, holds, members };
+})();
+/* ---------- GitHub: schedule.json holds the schedule, mail-list.json the locked mail list ---------- */
+const FILE='schedule.json',FILES=[FILE,'mail-list.json'],VER='2.0',fileOf=p=>/^(mail|ask)\//.test(p)?1:0,API='https://api.github.com',SEED=JSON.parse($('#seed').textContent);
+let G=LS.get('gh',null),DOC=null,OPS=LS.get('ops',{}),FLY={},gT=null,gDue=0,busy=false,gSt='',gErr='',gAt=0,seen='',reg=null,ask=null;
+if(!G)try{G=JSON.parse(sessionStorage.getItem('smt-gh'))}catch{}
+const b64=s=>{const u=new TextEncoder().encode(s);let o='';for(let i=0;i<u.length;i+=8192)o+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(o)};
+const un64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const pend=()=>({...FLY,...OPS}),npend=()=>Object.keys(pend()).length;
+const part=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
+function merge(d,ops){const n={meetings:{...d.meetings},occ:{...d.occ},config:d.config||{off:[0],hol:[]},mail:{...d.mail},ask:{...d.ask}};for(const p in ops){const[c,k]=part(p);if(c==='config')n.config=ops[p];else if(ops[p]===null)delete n[c][k];else n[c][k]=ops[p]}return n}
+const text=(d,f=0)=>{const rows=o=>'{\n'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+JSON.stringify(o[k])).join(',\n')+'\n}';if(f)return'{"mail":'+rows(d.mail)+',\n"ask":'+rows(d.ask)+'}\n';return'{"config":'+JSON.stringify(d.config)+',\n"meetings":'+rows(d.meetings)+',\n"occ":'+rows(d.occ)+'}\n'};
+function adopt(d){if(!d||typeof d.meetings!=='object')throw new Error('bad file');DOC=d;const n=merge(d,pend());M.clear();O.clear();for(const k in n.meetings)M.set(k,{...n.meetings[k],id:k});for(const k in n.occ)O.set(k,n.occ[k]);B.clear();A.clear();for(const k in n.mail)B.set(k,n.mail[k]);for(const k in n.ask)A.set(k,n.ask[k]);C={off:[0],hol:[],...n.config}}
+function guess(){const h=location.hostname.match(/^(.+)\.github\.io$/i),s=decodeURIComponent(location.pathname.split('/')[1]||'');return{o:h?h[1]:'',r:h?(s&&!/\.html?$/i.test(s)?s:h[1]+'.github.io'):''}}
+async function gh(m,p,b,g=G){const r=await fetch(API+(p[0]==='~'?p.slice(1):'/repos/'+encodeURIComponent(g.o)+'/'+encodeURIComponent(g.r)+p),{method:m,cache:'no-store',headers:{Authorization:'Bearer '+g.t,Accept:'application/vnd.github+json',...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw{status:r.status,msg:j.message||''};return j}
+async function ghDoc(g=G,f=0){let j;try{j=await gh('GET','/contents/'+FILES[f]+'?ref='+encodeURIComponent(g.b),null,g)}catch(e){if(e.status===404)return{doc:f?{mail:{},ask:{}}:SEED,sha:null};throw e}
+ let c=j.content;if(!c&&j.size)c=(await gh('GET','/git/blobs/'+j.sha,null,g)).content;return{doc:JSON.parse(un64(c)),sha:j.sha}}
+const why=e=>e?.status===401?'GitHub did not accept the token. It may be mistyped or expired.':e?.status===403?(/rate limit/i.test(e.msg)?'GitHub has paused requests for a while. It will be tried again.':'This token cannot write to the repository. It needs Contents: Read and write.'):e?.status===404?'The repository or branch was not found, or the token has no access to it.':e?.status?'GitHub refused the change: '+e.msg:'GitHub could not be reached. It will be tried again.';
+const commit=(g,doc,sha,message,f=0)=>gh('PUT','/contents/'+FILES[f],{message,content:b64(text(doc,f)),branch:g.b,...(sha?{sha}:{})},g);
+async function flush(){clearTimeout(gT);gT=null;gDue=0;if(!G||busy||!Object.keys(OPS).length)return;busy=true;FLY=OPS;OPS={};gSt='saving';adm();let again=0;
+ try{for(const f of[0,1]){const mine=Object.fromEntries(Object.entries(FLY).filter(([p])=>fileOf(p)===f));if(!Object.keys(mine).length)continue;
+  const names=[...new Set(Object.keys(mine).map(p=>{const[c,k]=part(p);return c==='config'?'non-working days':c==='mail'?'mail list':c==='ask'?'reminder request':v1(c==='occ'?k.slice(0,k.lastIndexOf('_')):k)}))];
+  for(let n=0;;n++){const{doc,sha}=await ghDoc(G,f),next=merge({...DOC,...doc},mine);try{await commit(G,next,sha,'Update '+names.slice(0,3).join(', ')+(names.length>3?' and '+(names.length-3)+' more':''),f);for(const p in mine)delete FLY[p];adopt(next);break}catch(e){if((e?.status===409||e?.status===422)&&n<5){await new Promise(r=>setTimeout(r,300+Math.random()*900));continue}throw e}}}
+  gSt='saved';gAt=Date.now();gErr='';note('')}
+ catch(e){OPS={...FLY,...OPS};FLY={};gSt='error';gErr=why(e);note('Not saved to GitHub yet. '+gErr);if(!e?.status||e.status>=500||/rate limit/i.test(e.msg))again=6e4}
+ busy=false;LS.set('ops',OPS);adm();if(again)plan(again);else if(gSt!=='error'&&Object.keys(OPS).length)plan(5e3);render()}
+function plan(ms){const at=Date.now()+ms;if(gT&&gDue<=at)return;clearTimeout(gT);gDue=at;gT=setTimeout(flush,ms)}
+async function queue(p,v){const[c,k]=part(p),was=pend()[p]||DOC?.[c]?.[k];OPS[p]=v;LS.set('ops',pend());gSt=gSt==='saving'?gSt:'wait';adm();
+ /* moving through the agenda alone can wait; starts, ends and edits are saved within seconds */
+ plan(c==='ask'?700:c==='mail'?3e3:c==='occ'&&v?.st==='run'&&was?.st==='run'&&v.ext===was.ext?12e4:6e3)}
+let polls=0;
+async function site(){const r=await fetch(FILE+'?t='+Math.floor(Date.now()/MIN),{cache:'no-store'});if(r.status===404)return SEED;if(!r.ok)throw{status:r.status};return JSON.parse(await r.text())}
+async function pull(first){if(busy)return;if(!first&&document.hidden&&polls++%5)return;
+ try{let d;if(G)d={...(await ghDoc()).doc,...(await ghDoc(G,1)).doc};else d=await site();
+  if(busy)return;const x={config:{},meetings:{},occ:{},mail:{},ask:{},...d},t=text(x)+text(x,1);if(t!==seen){seen=t;adopt(d);if(loaded)render()}
+  if(gSt!=='error')note(navigator.onLine?'':'You are offline. This is the last schedule seen on this device.')}
+ catch(e){if(first){let d=null;if(G)try{d=await site()}catch{}adopt(d||SEED);if(G&&e?.status){gSt='error';gErr=why(e);adm()}note(location.protocol==='file:'?'Preview from a saved file. Put the files on GitHub to share the schedule.':G&&e?.status?gErr:d?'GitHub could not be reached. This is the last published schedule. It will be tried again.':'The shared schedule could not be read, so this is the starting list. It will be tried again.')}else if(G&&e?.status===401){gSt='error';gErr=why(e);note(gErr);adm()}}}
+function adm(){const b=$('#adm');b.textContent=!G?'Admin login':gSt==='error'?'Not saved':gSt==='saving'||gSt==='wait'?'Saving':gSt==='saved'?'Saved':'Admin';b.style.background=gSt==='error'?'#b3261e':''}
+function admPanel(){const g=G||{...guess(),b:'main'},inp=(i,l,v,a='')=>`<label><span>${l}</span><input id="${i}" value="${esc(v)}" ${a}></label>`;
+ openPanel(`<div class="top"><h2>${G?'Admin':'Admin login'}</h2>${X}</div>`+(G?`<p>Changes you make here are saved to <b>${esc(G.o+'/'+G.r)}</b> and reach everyone within a few minutes.</p><p class="mut" style="margin-top:8px">${gSt==='error'?esc(gErr)+' ':''}${npend()?npend()+' change'+(npend()>1?'s':'')+' waiting to be saved.':gAt?'Last saved at '+hm(gAt)+'.':'Nothing waiting to be saved.'}</p><p class="mut">App version ${VER}</p><div class="row" style="margin-top:16px">${npend()?'<button class="pri" data-act="ghSave">Save now</button>':''}<button data-act="ghOut">${npend()?'Discard unsaved changes and sign out':'Sign out'}</button></div>`
+ :`<p>Everyone can view the schedule. Sign in with a GitHub token to add meetings and mark their status. The token stays on this device and is sent only to GitHub.</p><form id="gf" style="margin-top:14px"><div class="fm">${inp('g1','GitHub account',g.o,'required autocapitalize="none" spellcheck="false"')}${inp('g2','Repository',g.r,'required autocapitalize="none" spellcheck="false"')}${inp('g3','Branch',g.b,'required autocapitalize="none" spellcheck="false"')}${inp('g4','Token','','type="password" required autocomplete="off"')}<label class="ck w2"><input type="checkbox" id="g5">Stay signed in on this device. Use only on your own phone or PC.</label></div><p class="err" id="gErr"></p><div class="row" style="margin-top:14px"><button class="pri" id="gGo">Sign in</button></div></form>`))}
+async function login(){const g={o:$('#g1').value.trim(),r:$('#g2').value.trim(),b:$('#g3').value.trim()||'main',t:$('#g4').value.trim()},keep=$('#g5').checked,say=t=>{const e=$('#gErr');if(e)e.textContent=t};$('#gGo').disabled=true;say('');
+ try{const r=await gh('GET','',null,g);if(r.permissions&&r.permissions.push===false)throw{status:403,msg:''};const{doc,sha}=await ghDoc(g);if(!sha)await commit(g,SEED,null,'Create the shared schedule');Object.assign(doc,(await ghDoc(g,1)).doc);
+  G=g;if(keep)LS.set('gh',g);else try{sessionStorage.setItem('smt-gh',JSON.stringify(g))}catch{}canW=true;gSt='';seen='';adopt(doc);closePanel();adm();note('');render();toast('Signed in. Your changes are now saved to GitHub.');if(npend())plan(1e3)}
+ catch(e){say(why(e).replace(' It will be tried again.',' Check the connection and try again.'));const b=$('#gGo');if(b)b.disabled=false}}
+function logout(){G=null;OPS={};FLY={};gSt='';gErr='';clearTimeout(gT);gT=null;try{localStorage.removeItem('smt-gh');localStorage.removeItem('smt-ops');localStorage.removeItem('smt-key');sessionStorage.removeItem('smt-gh');sessionStorage.removeItem('smt-key')}catch{}KEY='';canW=false;closePanel();note('');adopt({...DOC,mail:{},ask:{}});adm();render();toast('Signed out')}
+const ntf=()=>{$('#ntf').hidden=!('Notification'in window)||!reg||Notification.permission!=='default'};
+/* ---------- mail list: kept in mail-list.json, locked with the connection key ---------- */
+let KEY=LS.get('key',''),SEL=null;if(!KEY)try{KEY=sessionStorage.getItem('smt-key')||''}catch{}
+const seenBox=new Map();
+const lock=(p,v)=>({x:BOX.seal(KEY,p,v,crypto.getRandomValues(new Uint8Array(16)))});
+function unlock(p){const[c,k]=part(p),v=(c==='mail'?B:A).get(k);if(!v?.x||!KEY)return null;const s=seenBox.get(p);if(s&&s.x===v.x&&s.k===KEY)return s.v;let o=null;try{o=BOX.open(KEY,p,v.x)}catch{}seenBox.set(p,{x:v.x,k:KEY,v:o});return o}
+const keyWrong=()=>!!KEY&&B.has('dir')&&!unlock('mail/dir');
+const dir=()=>unlock('mail/dir')||[],rec=id=>unlock('mail/m_'+id)||{auto:true,to:[],cc:[]},team=m=>BOX.members(m,rec(m.id),dir());
+const byN=(a,b)=>a.n.localeCompare(b.n),plural=(n,a,b)=>n+' '+(n===1?a:b||a+'s');
+const groups=()=>{const g=new Map();dir().forEach(p=>(p.g||[]).forEach(x=>{const k=BOX.norm(x);k&&g.set(k,{n:g.get(k)?.n||x,c:(g.get(k)?.c||0)+1})}));return[...g.values()].sort((a,b)=>a.n.localeCompare(b.n))};
+const roles=()=>{const R=new Map();for(const m of M.values())if(!m.gone)for(const r of[m.chair,m.fac])if(BOX.norm(r))R.set(BOX.norm(r),r);return[...R.values()]};
+const isMail=s=>/^[^@\s,;<>]+@[^@\s,;<>]+\.[a-z]{2,}$/i.test(s);
+const pid=()=>'p'+[...crypto.getRandomValues(new Uint8Array(5))].map(x=>x.toString(36).padStart(2,'0')).join('');
+const names=L=>L.slice(0,6).map(p=>p.n).join(', ')+(L.length>6?' and '+(L.length-6)+' more':'');
+const saveDir=(d,msg)=>{const was=B.get('dir')||null;put('mail/dir',lock('mail/dir',d));toast(msg,()=>put('mail/dir',was))};
+function rMail(){const on=!!G&&!!KEY&&!keyWrong();$('#mOut').hidden=!!G;$('#mKey').hidden=!G||on;$('#mOn').hidden=!on;if(G&&keyWrong())$('#mKeyE').textContent='The mail list was saved with a different key. Copy the Connection key from the Settings tab of your Google Sheet again.';if(!on)return;
+ const D=dir(),ms=[...M.values()].filter(m=>!m.gone),all=new Set();
+ $('#mMeet').innerHTML=LV.map(([k,nm])=>{const L=ms.filter(m=>m.lv===k).sort(byT);return L.length?`<h3 class="lvh">${esc(nm)}</h3>`+L.map(m=>{const r=rec(m.id),t=team(m),n=t.to.length+t.cc.length;if(r.off!==true)[...t.to,...t.cc].forEach(p=>all.add(p.m));
+  return`<div class="mm"><div><b>${esc(m.title)}</b><span>${esc(rule(m))}, ${esc(m.time)}</span>${m.tbc?'<span class="no">Proposed time: automatic mails come only to you</span>':''}</div><div>${r.off?'<span class="no">Automatic mails are off</span>':''}${n?`<span><b style="font-size:15px;color:var(--ink)">To</b> ${esc(names(t.to.length?t.to:t.cc))}</span>${t.to.length&&t.cc.length?`<span><b style="font-size:15px;color:var(--ink)">Copy</b> ${esc(names(t.cc))}</span>`:''}`:'<span class="no">No mail IDs yet</span>'}</div><div class="row"><button data-act="mlTeam" data-id="${esc(m.id)}">Members</button><button data-act="mlNext" data-id="${esc(m.id)}">Send reminder mail</button></div></div>`}).join(''):''}).join('')||'<p class="mut">Add a meeting first.</p>';
+ $('#mSum').textContent=`The chair and facilitator are added by themselves when their designation is in the directory. ${plural(all.size,'person','people')} on these lists. A free Gmail account can send to about 100 recipients a day in all.`;
+ const need=roles().filter(r=>!D.some(p=>BOX.holds(p,r)));
+ $('#mNeed').innerHTML=need.length?`<p style="margin:4px 0 8px">Named in meetings but not in the directory yet. Press one to add the mail ID.</p><div class="row" style="margin-bottom:12px">${need.map(r=>`<button data-act="mlPerson" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>`:'';
+ $('#mD').style.order=D.length?0:-1;rDir()}
+function rDir(){const D=dir(),q=$('#dq').value.trim().toLowerCase(),L=D.filter(p=>!q||[p.n,p.d,p.m,...(p.g||[])].join(' ').toLowerCase().includes(q)).sort(byN);
+ $('#mDir').innerHTML=!D.length?'<div class="empty"><h3>The directory is empty</h3><p>Copy the name, designation, mail ID and group columns from Excel and press Paste from Excel, or add people one at a time.</p></div>':L.length?L.slice(0,100).map(p=>`<div class="pr"><b>${esc(p.n)}</b><span>${esc(p.d||'No designation')}${(p.g||[]).length?'<br>Group: '+esc(p.g.join(', ')):''}</span><span>${esc(p.m)}</span><div class="row"><button data-act="mlPerson" data-id="${esc(p.i)}">Edit</button><button data-act="mlDrop" data-id="${esc(p.i)}">Remove</button></div></div>`).join('')+(L.length>100?`<p class="mut" style="padding-top:10px">Showing 100 of ${L.length}. Search to find others.</p>`:''):'<p class="mut">Nobody matches that search.</p>'}
+/* people */
+function personPanel(id,role){const p=dir().find(x=>x.i===id)||{n:'',d:role||'',m:'',g:[]},f=(i,l,v,a='')=>`<label class="w2"><span>${l}</span><input id="${i}" value="${esc(v)}" ${a}></label>`;
+ openPanel(`<form id="pf" data-id="${esc(p.i||'')}"><div class="top"><h2>${p.i?'Edit person':'Add person'}</h2>${X.replace('<button','<button type="button"')}</div><div class="fm">${f('p1','Name',p.n,'required maxlength="80"')}${f('p2','Designation <span class="hint">written as in the meetings, such as HOP or HOD (P&amp;S). Separate two with /</span>',p.d,'maxlength="120" list="rl"')}<datalist id="rl">${roles().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>${f('p3','Mail ID',p.m,'required type="email" maxlength="120" autocapitalize="none"')}${f('p4','Groups <span class="hint">optional, such as HODs. Separate with commas</span>',(p.g||[]).join(', '),'maxlength="120" list="gl"')}<datalist id="gl">${groups().map(g=>`<option value="${esc(g.n)}">`).join('')}</datalist></div><p class="err" id="pfE"></p><div class="row" style="margin-top:14px"><button class="pri">Save</button></div></form>`);$(p.n||!role?'#p1':'#p1').focus()}
+const tidy=s=>[...new Map(String(s||'').split(/[,;]+/).map(x=>x.trim()).filter(Boolean).map(x=>[BOX.norm(x),x])).values()];
+function savePerson(){const id=$('#pf').dataset.id,v=i=>$('#'+i).value.trim(),m=v('p3').toLowerCase(),D=dir();if(!v('p1')||!isMail(m))return void($('#pfE').textContent='Enter the name and a complete mail ID.');if(D.some(p=>p.m===m&&p.i!==id))return void($('#pfE').textContent='This mail ID is already in the directory, for '+D.find(p=>p.m===m).n+'.');
+ const p={i:id||pid(),n:v('p1'),d:v('p2'),m,g:tidy(v('p4'))};closePanel();saveDir(id?D.map(x=>x.i===id?p:x):[...D,p],p.n+' saved')}
+function bulkPanel(){openPanel(`<form id="bf"><div class="top"><h2>Paste from Excel</h2>${X.replace('<button','<button type="button"')}</div><p>Copy the rows in Excel with these columns, in any order: <b>Name, Designation, Mail ID, Group</b>. Include the heading row if there is one. People already in the directory are updated by mail ID.</p><textarea id="bt" rows="9" style="margin-top:12px;white-space:pre;overflow-x:auto" placeholder="Name&#9;Designation&#9;Mail ID&#9;Group"></textarea><p class="err" id="bfE"></p><div class="row" style="margin-top:12px"><button class="pri">Add to directory</button></div></form>`);$('#bt').focus()}
+function readRows(t){const rows=t.split(/\r?\n/).filter(l=>l.trim()).map(l=>(l.includes('\t')?l.split('\t'):l.includes(';')?l.split(';'):l.split(',')).map(c=>c.trim().replace(/^"|"$/g,''))),out=[],bad=[];
+ const kind=h=>{h=BOX.norm(h);return/mail/.test(h)?'m':/group/.test(h)?'g':/desig|position|role|post$/.test(h)?'d':/name/.test(h)?'n':/dept|department/.test(h)?'g':''};
+ let map=null;if(rows.length&&!rows[0].some(isMail)){const k=rows[0].map(kind);if(k.includes('m'))map=k;if(map)rows.shift()}
+ for(const r of rows){const p={n:'',d:'',m:'',g:''};if(map)map.forEach((k,i)=>{if(k&&r[i])p[k]=p[k]?p[k]+', '+r[i]:r[i]});else{const i=r.findIndex(isMail);if(i>=0){p.m=r[i];const o=r.filter((c,j)=>j!==i&&c&&!/^\d+$/.test(c));[p.n,p.d,p.g]=[o[0]||'',o[1]||'',o.slice(2).join(', ')]}}
+  p.m=p.m.replace(/^mailto:/i,'').toLowerCase();isMail(p.m)?out.push({n:p.n||p.m.split('@')[0],d:p.d,m:p.m,g:tidy(p.g)}):bad.push(r.filter(Boolean).join(' ').slice(0,50))}
+ return{out,bad}}
+function saveBulk(){const{out,bad}=readRows($('#bt').value);if(!out.length)return void($('#bfE').textContent='No mail IDs were found. Each row needs one complete mail ID.');
+ const D=dir().slice();let add=0,upd=0;for(const p of out){const i=D.findIndex(x=>x.m===p.m);if(i<0){D.push({i:pid(),...p});add++}else{D[i]={...D[i],n:p.n||D[i].n,d:p.d||D[i].d,g:p.g.length?p.g:D[i].g};upd++}}
+ closePanel();saveDir(D,`${add} added, ${upd} updated${bad.length?', '+bad.length+' without a mail ID left out ('+bad.slice(0,2).join('; ')+')':''}`)}
+/* members of one meeting */
+function teamPanel(id){const m=M.get(id),r=rec(id);SEL={id,to:new Set(r.to||[]),cc:new Set(r.cc||[])};
+ openPanel(`<div class="top"><div><h2>${esc(m.title)}</h2><p class="mut">Who gets its mails</p></div>${X}</div><label class="ck"><input type="checkbox" id="tA" ${r.auto===false?'':'checked'}>Include the chair and facilitator${who(m)?' ('+esc([m.chair,m.fac].filter(Boolean).join(', '))+')':''}</label><label class="ck"><input type="checkbox" id="tO" ${r.off?'':'checked'}>Send automatic mails for this meeting</label>
+ <label style="display:block;margin:10px 0 0"><span style="font-weight:600;font-size:15px">Other members and groups</span><input id="sq" type="search" placeholder="Search the directory" style="margin-top:4px"></label><div id="pkL"></div>
+ <label style="display:block;margin-top:14px"><span style="font-weight:600;font-size:15px">Online link <span class="mut" style="font-weight:400">locked, sent only in the mails</span></span><input id="tL" type="url" placeholder="https://" value="${esc(r.link||'')}" style="margin-top:4px"></label><p class="err" id="tE"></p><div class="row" style="margin-top:14px"><button class="pri" data-act="mlTeamSave">Save members</button></div>`);rPick()}
+function rPick(){const q=$('#sq').value.trim().toLowerCase(),row=(k,n,s)=>`<div class="pk"><div><b>${esc(n)}</b><span>${esc(s)}</span></div><select data-pk="${esc(k)}" aria-label="${esc(n)}"><option value="">No</option><option value="to" ${SEL.to.has(k)?'selected':''}>To</option><option value="cc" ${SEL.cc.has(k)?'selected':''}>Copy</option></select></div>`,hit=s=>!q||s.toLowerCase().includes(q),on=k=>SEL.to.has(k)||SEL.cc.has(k);
+ const g=groups().filter(x=>hit(x.n)).map(x=>row('#'+x.n,x.n,'Group, '+plural(x.c,'person','people'))),P=dir().filter(p=>hit([p.n,p.d,p.m,...(p.g||[])].join(' '))).sort((a,b)=>on(b.i)-on(a.i)||byN(a,b));
+ $('#pkL').innerHTML=g.join('')+P.slice(0,60).map(p=>row(p.i,p.n,[p.d,p.m].filter(Boolean).join(', '))).join('')+(P.length>60?`<p class="mut" style="padding:8px 0">${P.length-60} more. Search to find them.</p>`:'')||'<p class="mut" style="padding:10px 0">'+(dir().length?'Nobody matches that search.':'The directory is empty. Add people first.')+'</p>'}
+/* reminder on request */
+const asks=id=>[...A.keys()].map(k=>({k,v:unlock('ask/'+k)})).filter(x=>x.v&&(!id||x.v.o===id)).sort((a,b)=>b.v.at-a.v.at);
+function askPanel(id){const o=find(id);if(!o)return;const m=o.m,when=`${dshort(o.d)}, ${hm(o.start)} to ${hm(o.start+o.dur*MIN)}`,top=`<div class="top"><div><h2>Send reminder mail</h2><p class="mut">${esc(m.title)}. ${esc(when)}</p></div>${X}</div>`;
+ if(!KEY||keyWrong())return openPanel(top+'<p style="margin-bottom:14px">Connect the mail list on this device first.</p><button class="pri" data-act="mlGo">Open Mail list</button>');
+ const t=team(m),L=[...t.to,...t.cc],r=rec(m.id),last=asks(id)[0];
+ openPanel(top+(L.length?`<dl><dt>To</dt><dd>${esc((t.to.length?t.to:t.cc).map(p=>p.n).join(', '))}</dd>${t.to.length&&t.cc.length?`<dt>Copy</dt><dd>${esc(t.cc.map(p=>p.n).join(', '))}</dd>`:''}</dl><p class="mut" style="font-size:15px">Anyone typed directly in the Google Sheet for this meeting also gets it.</p>`:'<p class="err">No mail IDs for this meeting yet. Until members are added, only the sending Gmail account and anyone typed in the Google Sheet get it.</p>')
+ +(m.tbc?'<p style="margin-top:8px;color:var(--warn);font-weight:600">This timing is still proposed. The mail will say so.</p>':'')+`<label style="display:block;margin-top:14px"><span style="font-weight:600;font-size:15px">Message <span class="mut" style="font-weight:400">optional</span></span><textarea id="aN" rows="3" maxlength="600" placeholder="For example: please bring the updated action taken report" style="margin-top:4px"></textarea></label>${last?`<p class="mut" style="margin-top:8px">A reminder was last asked for on ${dshort(dayOf(last.v.at))} at ${hm(last.v.at)}.</p>`:''}
+ <div class="row" style="margin-top:16px"><button class="pri" data-act="mlSend" data-id="${esc(id)}">Send from Gmail</button>${L.length?`<a class="btn" id="aM" href="#">Open in my mail</a><button data-act="mlCopy" data-id="${esc(id)}">Copy mail IDs</button>`:''}</div><p class="mut" style="margin-top:12px;font-size:15px">Send from Gmail goes out by itself, usually within 15 minutes. For an urgent reminder use Open in my mail, which sends at once from your own mail app.</p>`);
+ const a=$('#aM');if(a){const fill=()=>{const e=s=>encodeURIComponent(s).replace(/%40/g,'@'),to=(t.to.length?t.to:t.cc).map(p=>e(p.m)).join(','),cc=t.to.length?t.cc.map(p=>e(p.m)).join(','):'',n=$('#aN').value.trim();a.href='mailto:'+to+'?'+(cc?'cc='+cc+'&':'')+'subject='+e('Reminder: '+m.title+', '+dshort(o.d)+', '+hm(o.start)+' hrs')+'&body='+e((n?n+'\n\n':'')+notice({...o,m:{...m,link:r.link||m.link}})).replace(/%0A/g,'%0D%0A')};fill();$('#aN').addEventListener('input',fill)}}
+Object.assign(ACT,{mlPerson(e,id){personPanel(id,e.dataset.r)},mlBulk:bulkPanel,mlTeam(e,id){teamPanel(id)},mlAsk(e,id){askPanel(id)},mlGo(){closePanel();location.hash='mail'},
+ mlNext(e,id){const o=nextOf(M.get(id));o?askPanel(o.id):toast('This meeting has no upcoming date.')},
+ mlDrop(e,id){const D=dir(),p=D.find(x=>x.i===id);saveDir(D.filter(x=>x.i!==id),p.n+' removed from the directory and all meetings')},
+ mlTeamSave(){const l=$('#tL').value.trim();if(l&&!/^https:\/\//.test(l))return void($('#tE').textContent='The online link must start with https://');const id=SEL.id,p='mail/m_'+id,was=B.get('m_'+id)||null,r={auto:$('#tA').checked,to:[...SEL.to],cc:[...SEL.cc]};if(!$('#tO').checked)r.off=true;if(l)r.link=l;closePanel();put(p,lock(p,r));toast('Members saved for '+v1(id),()=>put(p,was))},
+ mlSend(e,id){const n=$('#aN').value.trim(),k='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);for(const a of asks())if(a.v.at<Date.now()-2*DAY)queue('ask/'+a.k,null),A.delete(a.k);const t=find(id).m.title;closePanel();put('ask/'+k,lock('ask/'+k,{o:id,at:Date.now(),n}));toast('Reminder for '+t+' will go from Gmail, usually within 15 minutes.')},
+ mlCopy(e,id){const t=team(find(id).m);navigator.clipboard.writeText([...t.to,...t.cc].map(p=>p.m).join('; ')).then(()=>toast('Mail IDs copied')).catch(()=>toast('Copying is blocked in this browser.'))},
+ mlOff(){KEY='';seenBox.clear();try{localStorage.removeItem('smt-key');sessionStorage.removeItem('smt-key')}catch{}$('#mKeyI').value='';$('#mKeyE').textContent='';render();toast('Mail list disconnected on this device')}});
+document.addEventListener('submit',e=>{const i=e.target.id;if(i==='pf')savePerson();if(i==='bf')saveBulk();if(i==='mKeyF'){const k=$('#mKeyI').value.trim().replace(/\s+/g,'');if(!BOX.goodKey(k))return void($('#mKeyE').textContent='That is not a complete key. Copy the whole cell beside Connection key.');const old=KEY;KEY=k;if(keyWrong()){KEY=old;return void($('#mKeyE').textContent='This key does not open the saved mail list. Check that it is from the same Google Sheet.')}$('#mKeyI').value='';$('#mKeyE').textContent='';if(LS.get('gh',null))LS.set('key',k);else try{sessionStorage.setItem('smt-key',k)}catch{}render();toast('Mail list connected')}});
+document.addEventListener('input',e=>{if(e.target.id==='dq')rDir();if(e.target.id==='sq')rPick()});
+document.addEventListener('change',e=>{const k=e.target.dataset?.pk;if(k&&SEL){SEL.to.delete(k);SEL.cc.delete(k);if(e.target.value)SEL[e.target.value].add(k)}});
+
+async function boot(){mode='git';sndL();adm();canW=!!G;route();
+ api={set:queue,del:p=>queue(p,null)};
+ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),1000)'])));w.onmessage=tick;w.onerror=()=>setInterval(tick,1000)}catch{setInterval(tick,1000)}
+ if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('service-worker.js').then(()=>navigator.serviceWorker.ready).then(r=>{reg=r;ntf()}).catch(()=>{});
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#inst').hidden=false});addEventListener('appinstalled',()=>{$('#inst').hidden=true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(Object.keys(OPS).length)flush()}else pull()});addEventListener('online',()=>{pull();if(Object.keys(OPS).length)plan(500)});
+ await pull(true);ready();if(G&&npend())plan(1500);setInterval(()=>pull(),MIN)}
+boot();
+}
+</script>
+</body>
+</html>
