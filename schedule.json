@@ -15,6 +15,8 @@
 "smc":{"agenda":[],"al":[1440,60,15],"chair":"HOP","code":"SMC","dates":[],"days":[],"dom":28,"dur":120,"fac":"HOD (P&S)","freq":"md","from":"2026-12-16","hol":"next","link":"","lv":"hop","mom":true,"n":1,"nth":1,"prep":{"n":2,"u":"wd"},"tbc":true,"time":"15:00","title":"SMC meeting","to":"","venue":"","wd":1}
 },
 "occ":{
+"admahp_2026-12-17":{"m":"admahp","d":"2026-12-17","pt":"11:30","pd":30,"st":"cancel","why":""},
 "dpm_2026-12-16":{"m":"dpm","d":"2026-12-16","pt":"10:00","pd":45,"st":"cancel","why":""},
+"dpm_2026-12-17":{"m":"dpm","d":"2026-12-17","pt":"10:00","pd":45,"st":"cancel","why":""},
 "morning_2026-12-16":{"m":"morning","d":"2026-12-16","pt":"09:00","pd":30,"st":"cancel","why":""}
 }}
